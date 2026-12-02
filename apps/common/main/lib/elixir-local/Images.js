@@ -149,13 +149,28 @@
   }
   function message(error){if(!disposed&&window.Common&&Common.UI&&Common.UI.warning)Common.UI.warning({msg:error.message});}
   function queue(job){return options.enqueue(job);}
+  function pasteFallback(){
+   // Set by the SDK paste processor for the current paste: blob: URL of a copied picture -> data: rendering
+   // of the same picture from the clipboard HTML. Used only when the original cannot be fetched (source
+   // window closed or another app instance), so a reachable original is always imported byte for byte.
+   try{var map=window.AscCommon&&AscCommon.g_eoPasteImageFallback;return map&&typeof map==='object'?map:null;}catch(e){return null;}
+  }
   function send(images,callback,allowRemote,quiet){
-   var block=!api.isOpenedFrameEditor;
+   var block=!api.isOpenedFrameEditor,fallback=pasteFallback();
    if(block)api.sync_StartAction(Asc.c_oAscAsyncActionType.BlockInteraction,Asc.c_oAscAsyncAction.LoadImage);
    queue(async function(){
     var results=[];
     try{
-     for(var source of images){try{results.push(await importImage(source,allowRemote));}catch(e){results.push({url:'error',path:'error'});if(!quiet)message(e);}}
+     for(var source of images){
+      try{results.push(await importImage(source,allowRemote));}
+      catch(e){
+       var spare=fallback&&typeof source==='string'&&/^blob:/i.test(source)&&Object.prototype.hasOwnProperty.call(fallback,source)?fallback[source]:null;
+       if(typeof spare==='string'&&/^data:image\//i.test(spare)){
+        try{results.push(await importImage(spare,false));continue;}catch(second){e=second;}
+       }
+       results.push({url:'error',path:'error'});if(!quiet)message(e);
+      }
+     }
     }finally{if(block)api.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction,Asc.c_oAscAsyncAction.LoadImage);callback(results);}
    }).catch(function(error){options.onError(error);});
   }
