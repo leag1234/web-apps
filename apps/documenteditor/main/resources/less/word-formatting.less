@@ -645,7 +645,8 @@
 }
 
 // #93: dark themes - invert the white-background style preview images in the Styles gallery
-.theme-type-dark #slot-field-styles .combo-styles .style > div,
-.theme-type-dark .menu-picker .style > div {
+// (only the preview div; inverting .style-label too would turn its light theme text dark on the dark tile)
+.theme-type-dark #slot-field-styles .combo-styles .style > div:first-child,
+.theme-type-dark .menu-picker .style > div:first-child {
     filter: invert(1) hue-rotate(180deg);
 }

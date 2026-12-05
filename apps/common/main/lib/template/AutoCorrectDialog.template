@@ -78,6 +78,8 @@
         <div class="padding-small">
             <div class="padding-small" id="id-autocorrect-dialog-chk-bulleted"></div>
             <div class="padding-small" id="id-autocorrect-dialog-chk-numbered"></div>
+            <div class="padding-small" id="id-autocorrect-dialog-chk-border-lines"></div>
+            <div class="padding-small" id="id-autocorrect-dialog-chk-tables"></div>
         </div>
     </div>
 </div>
@@ -102,6 +104,7 @@
         <table cols="1" style="width: 100%;" role="presentation">
             <tr>
                 <td class="padding-large">
+                    <div id="auto-correct-exceptions-chk-two-initial" class="padding-small"></div>
                     <div id="auto-correct-exceptions-chk-sentence" class="padding-small"></div>
                     <div id="auto-correct-exceptions-chk-cells"></div>
                 </td>

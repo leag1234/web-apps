@@ -1199,7 +1199,10 @@ define([], function () {
     Common.Utils.startFullscreenForElement = function (element) {
         if (element) {
             if (element.requestFullscreen) {
-                element.requestFullscreen();
+                // A refused fullscreen request must not become an unhandled rejection: the editor
+                // treats those as editing errors and switches the document to view mode.
+                var request = element.requestFullscreen();
+                request && request.catch && request.catch(function () {});
             } else if (element.webkitRequestFullscreen) {
                 element.webkitRequestFullscreen();
             } else if (element.mozRequestFullScreen) {

@@ -34,6 +34,7 @@
 
 define([
     'core',
+    'documenteditor/main/app/util/WordShortcutMap',
     'documenteditor/main/app/view/GoToDialog'
 ], function () {
     'use strict';
@@ -59,12 +60,12 @@ define([
                 };
             };
 
-            // File
-            bind(mac ? 'command+o' : 'ctrl+o,ctrl+f12,ctrl+alt+f2', this.onOpen);
-            bind(mac ? 'command+n' : 'ctrl+n', this.onNew);
+            // File (Spanish interface: the Spanish shortcuts of Word, WordShortcutMap)
+            bind(WordShortcutMap.keys('open', mac), this.onOpen);
+            bind(WordShortcutMap.keys('new', mac), this.onNew);
             bind('shift+f12,alt+shift+f2', this.onSave);
             !mac && bind('f12', this.onSaveAs);   // macOS Cmd+Shift+S: LeftMenu
-            bind('ctrl+alt+i,ctrl+f2,ctrl+shift+f12', this.onPrint);
+            bind(WordShortcutMap.keys('print', mac), this.onPrint);
             !mac && bind('alt+b', this.onRename);
             // Windows, panes, ribbon
             bind('f6', function() { return this.cycleRegions(1); });
@@ -75,9 +76,12 @@ define([
             !mac && bind('alt+shift+f10', this.onActionsMenu);
             !mac && bind('ctrl+alt+p', function() { return false; });   // Print Layout: the only layout view
             // Dialogs
-            bind(mac ? 'command+d' : 'ctrl+d,ctrl+shift+f', this.onFontDialog);
-            bind(mac ? 'command+alt+g,f5' : 'ctrl+g,f5', this.onGoTo);
+            var fontKeys = WordShortcutMap.keys('fontDialog', mac);
+            fontKeys && bind(fontKeys, this.onFontDialog);
+            bind(WordShortcutMap.keys('goTo', mac), this.onGoTo);
             bind(mac ? 'command+shift+f5' : 'ctrl+shift+f5', this.onBookmarks);
+            // Close document (Spanish: Ctrl+R; Ctrl+W and Ctrl+F4 keep closing)
+            bind(WordShortcutMap.keys('closeDoc', mac), this.onCloseDocument);
 
             Common.util.Shortcuts.delegateShortcuts({shortcuts: keymap});
         },
@@ -161,6 +165,12 @@ define([
                 Common.NotificationCenter.trigger('edit:complete');
             });
             this.gotoDialog.show();
+            return false;
+        },
+
+        onCloseDocument: function() {
+            if (this.isModal()) return true;
+            Common.NotificationCenter.trigger('file:close');
             return false;
         },
 

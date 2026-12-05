@@ -312,6 +312,30 @@ define([
                     Common.Utils.InternalSettings.set(me.appPrefix + "settings-autoformat-numbered", checked);
                     me.api.asc_SetAutomaticNumberedLists(checked);
                 });
+                if (this.appPrefix=='de-') {
+                    this.chBorderLines = new Common.UI.CheckBox({
+                        el: $window.find('#id-autocorrect-dialog-chk-border-lines'),
+                        labelText: this.textBorderLines,
+                        value: Common.Utils.InternalSettings.get(this.appPrefix + "settings-autoformat-border-lines")
+                    }).on('change', function(field, newValue, oldValue, eOpts){
+                        var checked = (field.getValue()==='checked');
+                        Common.localStorage.setBool(me.appPrefix + "settings-autoformat-border-lines", checked);
+                        Common.Utils.InternalSettings.set(me.appPrefix + "settings-autoformat-border-lines", checked);
+                        me.api.asc_SetAutoCorrectBorderLines && me.api.asc_SetAutoCorrectBorderLines(checked);
+                    });
+                }
+                if (this.appPrefix=='de-') {
+                    this.chTables = new Common.UI.CheckBox({
+                        el: $window.find('#id-autocorrect-dialog-chk-tables'),
+                        labelText: this.textTables,
+                        value: Common.Utils.InternalSettings.get(this.appPrefix + "settings-autoformat-tables")
+                    }).on('change', function(field, newValue, oldValue, eOpts){
+                        var checked = (field.getValue()==='checked');
+                        Common.localStorage.setBool(me.appPrefix + "settings-autoformat-tables", checked);
+                        Common.Utils.InternalSettings.set(me.appPrefix + "settings-autoformat-tables", checked);
+                        me.api.asc_SetAutoCorrectTables && me.api.asc_SetAutoCorrectTables(checked);
+                    });
+                }
                 this.chDoubleSpaces = new Common.UI.CheckBox({
                     el: panelAutoFormat.find('#id-autocorrect-dialog-chk-double-space'),
                     labelText: this.textDoubleSpaces,
@@ -429,6 +453,19 @@ define([
                 this.btnDeleteExceptions.on('click', _.bind(this.onDeleteException, this, false));
 
                 
+                if (this.appPrefix=='de-') {
+                    this.chkTwoInitialCapitals = new Common.UI.CheckBox({
+                        el: $window.find('#auto-correct-exceptions-chk-two-initial'),
+                        labelText: this.textTwoInitial,
+                        value: Common.Utils.InternalSettings.get(this.appPrefix + "settings-autocorrect-two-initial")
+                    }).on('change', function(field, newValue, oldValue, eOpts){
+                        var checked = (field.getValue()==='checked');
+                        Common.localStorage.setBool(me.appPrefix + "settings-autocorrect-two-initial", checked);
+                        Common.Utils.InternalSettings.set(me.appPrefix + "settings-autocorrect-two-initial", checked);
+                        me.api.asc_SetAutoCorrectTwoInitialCapitals && me.api.asc_SetAutoCorrectTwoInitialCapitals(checked);
+                    });
+                }
+
                 this.chkSentenceExceptions = new Common.UI.CheckBox({
                     el: $window.find('#auto-correct-exceptions-chk-sentence'),
                     labelText: this.textFLSentence,
@@ -497,8 +534,8 @@ define([
                     this.chReplaceType, this.inputReplace, this.inputBy, this.mathList, this.btnReset, this.btnEdit, this.btnDelete, // 0 tab
                     this.inputRecFind, this.mathRecList, this.btnResetRec, this.btnAddRec, this.btnDeleteRec, // 1 tab
                 ]);
-            arr = arr.concat(this.chNewRows ? [this.chHyperlink, this.chNewRows] : [this.chQuotes, this.chHyphens, this.chHyperlink, this.chDoubleSpaces, this.chBulleted, this.chNumbered]);
-            arr = arr.concat(this.chkSentenceExceptions ? [this.chkSentenceExceptions, this.chkSentenceCells, this.exceptionsLangCmb, this.exceptionsFindInput, this.exceptionsList, this.btnResetExceptions, this.btnAddExceptions, this.btnDeleteExceptions] : []);
+            arr = arr.concat(this.chNewRows ? [this.chHyperlink, this.chNewRows] : [this.chQuotes, this.chHyphens, this.chHyperlink, this.chDoubleSpaces, this.chBulleted, this.chNumbered].concat(this.chBorderLines ? [this.chBorderLines, this.chTables] : []));
+            arr = arr.concat(this.chkSentenceExceptions ? (this.chkTwoInitialCapitals ? [this.chkTwoInitialCapitals] : []).concat([this.chkSentenceExceptions, this.chkSentenceCells, this.exceptionsLangCmb, this.exceptionsFindInput, this.exceptionsList, this.btnResetExceptions, this.btnAddExceptions, this.btnDeleteExceptions]) : []);
             arr = arr.concat(this.getFooterButtons());
             return arr;
         },
@@ -1177,6 +1214,9 @@ define([
         textWarnAddFL: 'Exceptions must contain only the letters, uppercase or lowercase.',
         textForLangFL: 'Exceptions for the language:',
         textHyperlink: 'Internet and network paths with hyperlinks',
+        textBorderLines: 'Border lines',
+        textTables: 'Tables',
+        textTwoInitial: 'Correct TWo INitial CApitals',
         textFLCells: 'Capitalize first letter of table cells',
         textFLDont: 'Don`t capitalize after',
         textDoubleSpaces: 'Add period with double-space'

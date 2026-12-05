@@ -31,7 +31,7 @@
  *
  */
 
-define([], function () {
+define(['documenteditor/main/app/util/WordShortcutMap'], function (WordShortcutMap) {
     'use strict';
 
     if (window.DE && window.DE.Controllers && window.DE.Controllers.DocumentHolder) {
@@ -739,7 +739,7 @@ define([], function () {
                         ToolTip = Common.Utils.String.htmlEncode(ToolTip);
 
                     if (screenTip.tipType !== type || screenTip.tipLength !== ToolTip.length || screenTip.strTip.indexOf(ToolTip)<0 ) {
-                        screenTip.toolTip.setTitle((type==Asc.c_oAscMouseMoveDataTypes.Hyperlink) ? (ToolTip + '<br><b>' + Common.Utils.String.platformKey('Ctrl', me.documentHolder.txtPressLink) + '</b>') : ToolTip);
+                        screenTip.toolTip.setTitle((type==Asc.c_oAscMouseMoveDataTypes.Hyperlink) ? (ToolTip + '<br><b>' + Common.Utils.String.platformKey(WordShortcutMap.hint('hintHyperlink')[0], me.documentHolder.txtPressLink) + '</b>') : ToolTip);
                         screenTip.tipLength = ToolTip.length;
                         screenTip.strTip = ToolTip;
                         screenTip.tipType = type;

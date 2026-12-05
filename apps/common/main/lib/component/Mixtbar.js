@@ -742,8 +742,17 @@ define([
                             if (button.options.separator) {
                                 var el = $('<div class="separator long"></div>');
                                 $moresection ? $moresection.before(el) : el.appendTo($panel);
+                            } else {
+                                // A plugin group starts its own ribbon run: RibbonCollapse and RibbonGroupLabels
+                                // treat the groups between two separators as one group named after the first.
+                                var $prevEl = $moresection ? $moresection.prev() : $panel.children().last();
+                                if ($prevEl.length>0 && $prevEl.filter('.separator').length<1) {
+                                    var sep = $('<div class="separator long"></div>');
+                                    $moresection ? $moresection.before(sep) : sep.appendTo($panel);
+                                }
                             }
                             _group = $('<div class="group"></div>');
+                            _group.attr('data-group', (button.options.caption || '').trim());
                             $moresection ? $moresection.before(_group) : _group.appendTo($panel);
                         }
                         var $slot = $('<span class="btn-slot text x-huge ' + (!(button.options.caption || '').trim() ? 'nocaption ' : ' ') + compactcls + '"></span>').appendTo(_group);

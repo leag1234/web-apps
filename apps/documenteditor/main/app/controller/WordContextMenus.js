@@ -36,7 +36,8 @@
  */
 
 define([
-    'core'
+    'core',
+    'documenteditor/main/app/util/WordShortcutMap'
 ], function () {
     'use strict';
 
@@ -113,12 +114,12 @@ define([
         menuParaCut: ['Ctrl+X', '⌘X'], menuTableCut: ['Ctrl+X', '⌘X'], menuImgCut: ['Ctrl+X', '⌘X'],
         menuParaCopy: ['Ctrl+C', '⌘C'], menuTableCopy: ['Ctrl+C', '⌘C'], menuImgCopy: ['Ctrl+C', '⌘C'],
         menuParaPaste: ['Ctrl+V', '⌘V'], menuTablePaste: ['Ctrl+V', '⌘V'], menuImgPaste: ['Ctrl+V', '⌘V'],
-        '@font': ['Ctrl+D', '⌘D'],
-        menuAddHyperlinkPara: ['Ctrl+K', '⌘K'], menuAddHyperlinkTable: ['Ctrl+K', '⌘K'], menuAddHyperlinkPic: ['Ctrl+K', '⌘K'],
+        '@font': WordShortcutMap.hint('hintFont'),
+        menuAddHyperlinkPara: WordShortcutMap.hint('hintHyperlink'), menuAddHyperlinkTable: WordShortcutMap.hint('hintHyperlink'), menuAddHyperlinkPic: WordShortcutMap.hint('hintHyperlink'),
         menuAddCommentPara: ['Ctrl+Alt+M', '⌥⌘A'], menuAddCommentTable: ['Ctrl+Alt+M', '⌥⌘A'],
         menuParaRefreshField: ['F9', 'F9'], menuTableRefreshField: ['F9', 'F9'],
         menuParaFieldCodes: ['Shift+F9', '⇧F9'], menuTableFieldCodes: ['Shift+F9', '⇧F9'],
-        menuParaPrint: ['Ctrl+P', '⌘P'], menuTablePrint: ['Ctrl+P', '⌘P'], menuImgPrint: ['Ctrl+P', '⌘P']
+        menuParaPrint: WordShortcutMap.hint('hintPrint'), menuTablePrint: WordShortcutMap.hint('hintPrint'), menuImgPrint: WordShortcutMap.hint('hintPrint')
     };
 
     DE.Controllers.WordContextMenus = Backbone.Controller.extend(_.extend({

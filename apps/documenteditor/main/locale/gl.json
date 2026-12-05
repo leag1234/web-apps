@@ -2889,7 +2889,7 @@
   "DE.Views.Toolbar.textTabFile": "Ficheiro",
   "DE.Views.Toolbar.textTabHome": "Inicio",
   "DE.Views.Toolbar.textTabInsert": "Inserir",
-  "DE.Views.Toolbar.textTabLayout": "Deseño",
+  "DE.Views.Toolbar.textTabLayout": "Disposición",
   "DE.Views.Toolbar.textTabLinks": "Referencias",
   "DE.Views.Toolbar.textTabProtect": "Protección",
   "DE.Views.Toolbar.textTabReview": "Revisar",
@@ -3093,5 +3093,7 @@
   "Common.ElixirAI.SetupStrings.invalid": "Introduza un punto final HTTPS e un nome de modelo válidos.",
   "Common.ElixirAI.SetupStrings.denied": "Non se concedeu o permiso. A IA segue desactivada.",
   "Common.ElixirAI.SetupStrings.failed": "Non foi posible gardar a configuración. A IA segue desactivada.",
-  "Common.ElixirAI.SetupStrings.waiting": "Agardando polo seu permiso…"
+  "Common.ElixirAI.SetupStrings.waiting": "Agardando polo seu permiso…",
+  "DE.Views.ContextTabs.txtLayout": "Disposición",
+  "DE.Views.Toolbar.textTabDesign": "Deseño"
 }

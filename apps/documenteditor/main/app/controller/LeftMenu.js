@@ -34,6 +34,7 @@
 define([
     'core',
     'common/main/lib/util/Shortcuts',
+    'documenteditor/main/app/util/WordShortcutMap',
     'documenteditor/main/app/view/LeftMenu',
     'documenteditor/main/app/view/FileMenu',
     'documenteditor/main/app/view/ViewTab'
@@ -135,14 +136,15 @@ define([
             };
 
             var keymap = {
-                'command+f,ctrl+f': _.bind(this.onShortcut, this, 'search'),
-                'ctrl+h': _.bind(this.onShortcut, this, 'replace'),
                 'esc': _.bind(this.onShortcut, this, 'escape'),
                 /** coauthoring begin **/
                 // Ctrl+Shift+H is Hidden text in Word (WordEditKeys)
                 'command+shift+h': _.bind(this.onShortcut, this, 'comments')
                 /** coauthoring end **/
             };
+            // Find / Replace (Spanish interface: Ctrl+B / Ctrl+L, WordShortcutMap)
+            keymap[WordShortcutMap.keys('find', Common.Utils.isMac)] = _.bind(this.onShortcut, this, 'search');
+            keymap[WordShortcutMap.keys('replace', Common.Utils.isMac)] = _.bind(this.onShortcut, this, 'replace');
             // F1 is Undo in Word for Mac
             !Common.Utils.isMac && (keymap['f1'] = _.bind(this.onShortcut, this, 'help'));
             // Save As: Cmd+Shift+S on macOS; F12 elsewhere (WordShortcuts), where Ctrl+Shift+S is Apply Styles (WordFormatting)

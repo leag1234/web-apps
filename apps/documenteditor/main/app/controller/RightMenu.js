@@ -593,6 +593,7 @@ define([
         },
 
         openPlugin: function (guid) {
+            this.tryToShowRightMenu();
             this.rightmenu.openPlugin(guid);
         },
 

@@ -34,6 +34,7 @@
 define([
     'core',
     'irregularstack',
+    'documenteditor/main/app/util/WordShortcutMap',
     'common/main/lib/component/Window',
     'common/main/lib/component/LoadMask',
     'common/main/lib/component/Tooltip',
@@ -380,7 +381,9 @@ define([
 
                     Common.util.Shortcuts.delegateShortcuts({
                         shortcuts: {
-                            'command+s,ctrl+s,command+p,ctrl+p,command+k,ctrl+k,command+d,ctrl+d': _.bind(function (e) {
+                            // block browser defaults for the shortcuts web-apps owns; in Spanish the letters
+                            // of save/hyperlink/font-dialog are reused by Word's Spanish shortcuts
+                            [WordShortcutMap.keys('print', true) + ',' + WordShortcutMap.keys('print', false) + ',command+p,ctrl+p']: _.bind(function (e) {
                                 e.preventDefault();
                                 e.stopPropagation();
                             }, this)
@@ -3324,6 +3327,18 @@ define([
                 Common.Utils.InternalSettings.set("de-settings-autoformat-hyphens", value);
                 me.api.asc_SetAutoCorrectHyphensWithDash(value);
    
+                value = Common.localStorage.getBool("de-settings-autoformat-border-lines", true);
+                Common.Utils.InternalSettings.set("de-settings-autoformat-border-lines", value);
+                me.api.asc_SetAutoCorrectBorderLines && me.api.asc_SetAutoCorrectBorderLines(value);
+
+                value = Common.localStorage.getBool("de-settings-autoformat-tables", true);
+                Common.Utils.InternalSettings.set("de-settings-autoformat-tables", value);
+                me.api.asc_SetAutoCorrectTables && me.api.asc_SetAutoCorrectTables(value);
+
+                value = Common.localStorage.getBool("de-settings-autocorrect-two-initial", true);
+                Common.Utils.InternalSettings.set("de-settings-autocorrect-two-initial", value);
+                me.api.asc_SetAutoCorrectTwoInitialCapitals && me.api.asc_SetAutoCorrectTwoInitialCapitals(value);
+
                 value = Common.localStorage.getItem("de-settings-letter-exception-sentence");
                 value = value !== null ? parseInt(value) != 0 : Common.localStorage.getBool("de-settings-autoformat-fl-sentence", true);
                 Common.Utils.InternalSettings.set("de-settings-letter-exception-sentence", value);

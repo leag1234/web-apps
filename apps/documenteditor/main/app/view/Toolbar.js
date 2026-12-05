@@ -40,6 +40,7 @@ define([
     'text!documenteditor/main/app/template/Toolbar.template',
     'text!documenteditor/main/app/template/ToolbarView.template',
     'common/main/lib/collection/Fonts',
+    'documenteditor/main/app/util/WordShortcutMap',
     'common/main/lib/component/Button',
     'common/main/lib/component/ComboBox',
     'common/main/lib/component/Label',
@@ -2390,7 +2391,7 @@ define([
                                         toggleGroup:        'viewPrint',
                                         value:              'print',
                                         iconClsForMainBtn:  'btn-print',
-                                        platformKey:         Common.Utils.String.platformKey('Ctrl+P')
+                                        platformKey:         Common.Utils.String.platformKey(WordShortcutMap.hint('hintPrint')[0])
                                     },
                                     {
                                         caption:            me.tipPrintQuick,

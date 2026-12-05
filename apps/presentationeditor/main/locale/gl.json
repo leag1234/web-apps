@@ -2476,5 +2476,7 @@
   "Common.ElixirAI.SlideStrings.align": "Aliñáronse {n} formas",
   "Common.ElixirAI.SlideStrings.notes": "Actualizáronse as notas do orador",
   "Common.ElixirAI.SlideStrings.rollbackUnverified": "A acción fallou. Non se puido verificar a cancelación. Revisa a presentación e usa Desfacer se é necesario.",
-  "Common.ElixirAI.SlideStrings.staleDiscard": "A presentación cambiou despois desta acción. Usa Desfacer para revisar primeiro os cambios posteriores; non se descartou ningún cambio."
+  "Common.ElixirAI.SlideStrings.staleDiscard": "A presentación cambiou despois desta acción. Usa Desfacer para revisar primeiro os cambios posteriores; non se descartou ningún cambio.",
+  "PE.Views.SlideContextTabs.txtLayout": "Disposición",
+  "PE.Views.Toolbar.textTabDesign": "Deseño"
 }
