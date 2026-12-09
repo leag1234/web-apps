@@ -280,6 +280,19 @@ define([], function () {
         return message;
     }
 
+    function mergeExtraContent(target, source) {
+        if (!source || typeof source !== 'object') return;
+        if (!target.extra_content) target.extra_content = {};
+        Object.keys(source).forEach(function (key) {
+            var value = source[key];
+            if (value && typeof value === 'object') {
+                target.extra_content[key] = Object.assign({}, target.extra_content[key], value);
+            } else {
+                target.extra_content[key] = value;
+            }
+        });
+    }
+
     function endpointError(message, status) {
         var text = String(message || '');
         var strings = ElixirAI.Strings || {};
@@ -413,6 +426,7 @@ define([], function () {
                         var i = tc.index !== undefined ? tc.index : calls.length;
                         var c = calls[i] = calls[i] || { id: '', type: 'function', 'function': { name: '', arguments: '' } };
                         if (tc.id) c.id = tc.id;
+                        mergeExtraContent(c, tc.extra_content);
                         if (tc['function']) {
                             if (tc['function'].name) c['function'].name += tc['function'].name;
                             if (tc['function'].arguments) c['function'].arguments += tc['function'].arguments;

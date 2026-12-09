@@ -75,7 +75,7 @@ Common.UI.ExternalUsers = new( function() {
             user = _.findWhere(externalUsersInfo, {id: id})
         user && (image = user.image);
         request && (image===undefined) && _get('info', [id]);
-        return image;
+        return Common.Utils.String.htmlEncode(image);
     };
 
     var _setImage = function(id, image) {
@@ -137,6 +137,8 @@ Common.UI.ExternalUsers = new( function() {
 
     var _getColor = function(id, intValue) {
         if (!userColors[id]) {
+            if ( !api ) return "#fff";
+
             var color = api.asc_getUserColorById(id);
             userColors[id] = ["#"+("000000"+color.toString(16)).substr(-6), color];
         }

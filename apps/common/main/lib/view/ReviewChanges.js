@@ -193,7 +193,10 @@ define([
                 });
 
                 this.btnReviewView && this.btnReviewView.menu.on('item:click', function (menu, item, e) {
-                    me.fireEvent('reviewchange:view', [menu, item]);
+                    if (item.value === 'revisions' || item.value === 'formatting' || item.value === 'inline')
+                        me.fireEvent('reviewchange:balloon', [item]);
+                    else
+                        me.fireEvent('reviewchange:view', [menu, item]);
                 });
             }
 
@@ -413,6 +416,36 @@ define([
                                         template: menuTemplate,
                                         description: Common.Utils.String.format(this.txtOriginal, !this.appConfig.isEdit && !this.appConfig.isRestrictedEdit ? '' : '(' + this.txtPreview + ')'),
                                         value: 'original'
+                                    },
+                                    {
+                                        caption: '--'
+                                    },
+                                    {
+                                        caption: this.txtShowRevisionsInBalloons,
+                                        checkable: true,
+                                        toggleGroup: 'menuReviewBalloons',
+                                        checked: true,
+                                        template: menuTemplate,
+                                        description: this.txtShowRevisionsInBalloons,
+                                        value: 'revisions'
+                                    },
+                                    {
+                                        caption: this.txtShowOnlyCommentsAndFormatting,
+                                        checkable: true,
+                                        toggleGroup: 'menuReviewBalloons',
+                                        checked: false,
+                                        template: menuTemplate,
+                                        description: this.txtShowOnlyCommentsAndFormatting,
+                                        value: 'formatting'
+                                    },
+                                    {
+                                        caption: this.txtShowAllRevisionsInline,
+                                        checkable: true,
+                                        toggleGroup: 'menuReviewBalloons',
+                                        checked: false,
+                                        template: menuTemplate,
+                                        description: this.txtShowAllRevisionsInline,
+                                        value: 'inline'
                                     }
                                 ]
                             }),
@@ -1019,6 +1052,10 @@ define([
             txtMarkupCap: 'Markup',
             txtFinalCap: 'Final',
             txtOriginalCap: 'Original',
+            txtBalloons: 'Balloons',
+            txtShowRevisionsInBalloons: 'Show revisions in balloons',
+            txtShowOnlyCommentsAndFormatting: 'Show only comments and formatting in balloons',
+            txtShowAllRevisionsInline: 'Show all revisions inline',
             strFastDesc: 'Real-time co-editing. All changes are saved automatically.',
             strStrictDesc: 'Use the \'Save\' button to sync the changes you and others make.',
             txtCompare: 'Compare',

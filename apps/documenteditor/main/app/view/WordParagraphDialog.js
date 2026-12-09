@@ -73,7 +73,7 @@ define([
     DE.Views.WordParagraphDialog = Base.extend(_.extend({
         options: _.extend({}, Base.prototype.options, {
             contentWidth: 470,
-            contentHeight: 470,
+            contentHeight: 500,
             toggleGroup: 'word-paragraph-dlg-group',
             storageName: 'de-word-paragraph-dlg-tab'
         }),

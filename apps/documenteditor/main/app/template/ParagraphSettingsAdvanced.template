@@ -208,6 +208,7 @@
                 <button type="button" class="btn btn-text-default margin-right-9" id="paraadv-button-remove-tab" style="width:108px; display: inline-block;"><%= scope.textRemove %></button>
                 <button type="button" class="btn btn-text-default" id="paraadv-button-remove-all" style="width:108px;display: inline-block;"><%= scope.textRemoveAll %></button>
             </div>
+            <div class="padding-large"></div>
     </div>
 </div>
 <div id="id-adv-paragraph-margins" class="settings-panel">

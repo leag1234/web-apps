@@ -1684,15 +1684,18 @@ define([
 
             applyModeEditorElements: function(prevmode) {
                 /** coauthoring begin **/
-                var commentsController  = this.getApplication().getController('Common.Controllers.Comments');
-                if (commentsController) {
-                    commentsController.setMode(this.appOptions);
-                    commentsController.setConfig({
-                            config      : this.editorConfig,
-                            sdkviewname : '#ws-canvas-outer',
-                            fullInfoHintMode : true,
-                            hintmode    : true},
-                        this.api);
+                if (!this.appOptions.isEditDiagram) {
+                    var commentsController = this.getApplication().getController('Common.Controllers.Comments');
+                    if (commentsController) {
+                        commentsController.setMode(this.appOptions);
+                        commentsController.setConfig({
+                                config: this.editorConfig,
+                                sdkviewname: '#ws-canvas-outer',
+                                fullInfoHintMode: true,
+                                hintmode: true
+                            },
+                            this.api);
+                    }
                 }
                 /** coauthoring end **/
                 var me = this,
@@ -2290,7 +2293,7 @@ define([
                         break;
 
                     case Asc.c_oAscError.ID.MacroUnavailableWarning:
-                        config.msg = this.errorMacroUnavailableWarning.replace('%1', errData ? "'" + errData + "'" : '');
+                        config.msg = this.errorMacroUnavailableWarning.replace('%1', errData ? "'" + Common.Utils.String.htmlEncode(errData) + "'" : '');
                         config.maxwidth = 600;
                         break;
 
@@ -3488,7 +3491,7 @@ define([
                     this.onMacrosPermissionRequest();
                 } else {
                     Common.UI.warning({
-                        msg: this.textRequestMacros.replace('%1', url),
+                        msg: this.textRequestMacros.replace('%1', Common.Utils.String.htmlEncode(url)),
                         buttons: ['yes', 'no'],
                         primary: 'yes',
                         dontshow: true,

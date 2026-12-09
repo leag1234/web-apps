@@ -1107,8 +1107,14 @@ define([
                     me.slideOnlyControls.push(me.btnInsSlideNum);
                     me.lockControls.push(me.btnInsSlideNum);
 
-                    if (Common.Controllers.Desktop.isActive() &&
-                            Common.Controllers.Desktop.isFeatureAvailable("IsSupportMedia") && Common.Controllers.Desktop.call("IsSupportMedia"))
+                    let isElixirMediaAvailable = false;
+                    try {
+                        isElixirMediaAvailable = window.parent.EODesktopMediaAvailable === true;
+                    } catch (e) {}
+
+                    if ((Common.Controllers.Desktop.isActive() &&
+                            Common.Controllers.Desktop.isFeatureAvailable("IsSupportMedia") && Common.Controllers.Desktop.call("IsSupportMedia")) ||
+                            isElixirMediaAvailable)
                     {
                         me.btnInsAudio = new Common.UI.Button({
                             id: 'tlbtn-insaudio',

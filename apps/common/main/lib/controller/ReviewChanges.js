@@ -54,6 +54,7 @@ define([
         sdkViewName : '#id_main',
 
         initialize: function () {
+            this.reviewBalloonRestorePending = true;
 
             this.addListeners({
                 'FileMenu': {
@@ -69,6 +70,7 @@ define([
                     'reviewchange:delete':      _.bind(this.onDeleteClick, this),
                     'reviewchange:preview':     _.bind(this.onBtnPreviewClick, this),
                     'reviewchange:view':        _.bind(this.onReviewViewClick, this),
+                    'reviewchange:balloon':    _.bind(this.onReviewBalloonClick, this),
                     'reviewchange:compare':     _.bind(this.onCompareClick, this),
                     'reviewchange:combine':     _.bind(this.onCombineClick, this),
                     'lang:document':            _.bind(this.onDocLanguage, this),
@@ -671,6 +673,44 @@ define([
             }
         },
 
+        onReviewBalloonClick: function(item) {
+            if (!this.api || !this.api.asc_SetReviewBalloonMode)
+                return;
+
+            this.setReviewBalloonMode(item.value);
+        },
+
+        setReviewBalloonMode: function(value) {
+            var mode = Asc.c_oAscReviewBalloonMode.Inline;
+            if (value == 'revisions')
+                mode = Asc.c_oAscReviewBalloonMode.Revisions;
+            else if (value == 'formatting')
+                mode = Asc.c_oAscReviewBalloonMode.Formatting;
+
+            this.api.asc_SetReviewBalloonMode(mode);
+            Common.localStorage.setItem(this.appPrefix + 'review-balloon-mode', value);
+            Common.Utils.InternalSettings.set(this.appPrefix + 'review-balloon-mode', value);
+            Common.NotificationCenter.trigger('edit:complete', this.view);
+        },
+
+        restoreReviewBalloonMode: function() {
+            if (!this.reviewBalloonRestorePending || !this.api || !this.api.asc_SetReviewBalloonMode)
+                return;
+
+            this.reviewBalloonRestorePending = false;
+
+            var value = Common.localStorage.getItem(this.appPrefix + 'review-balloon-mode');
+            if (value !== 'revisions' && value !== 'formatting' && value !== 'inline')
+                value = 'revisions';
+
+            this.setReviewBalloonMode(value);
+            var items = this.view && this.view.btnReviewView && this.view.btnReviewView.menu.items;
+            _.each(items, function(item) {
+                if (item.value === value)
+                    item.setChecked(true, true);
+            });
+        },
+
         onReviewViewClick: function(menu, item, e) {
             this.turnDisplayMode(item.value);
             if (!this.appConfig.isEdit && !this.appConfig.isRestrictedEdit)
@@ -1016,6 +1056,7 @@ define([
                 }
 
                 me.view && me.view.onAppReady(config);
+                me.restoreReviewBalloonMode();
                 me._state.sdkchange && me.onApiShowChange(me._state.sdkchange, true);
             });
         },

@@ -100,6 +100,7 @@ require([
             docInfo = new Asc.asc_CDocInfo();
             docInfo.put_Id(data.key);
             docInfo.put_Url(data.url);
+            docInfo.put_OfflineApp(data.url === '_offline_');
             docInfo.put_DirectUrl(data.directUrl);
             docInfo.put_Title(data.title);
             docInfo.put_Format(data.fileType);
@@ -128,6 +129,20 @@ require([
     };
 
     var onEditorPermissions = function(params) {
+        if (api.DocInfo && api.DocInfo.get_Url() === '_offline_') {
+            var session = window.opener && window.opener.parent && window.opener.parent.EOLocalSession;
+            if (!session || !session.controller || !session.controller.snapshot) {
+                throw new Error('The current document is unavailable for Presenter View.');
+            }
+
+            session.controller.snapshot().then(function(snapshot) {
+                api.asc_openDocumentFromBytes(snapshot.bytes);
+            }, function(error) {
+                console.error(error);
+            });
+            return;
+        }
+
         api.asc_LoadDocument();
     };
 

@@ -143,6 +143,8 @@ define([
             const me = this;
 
             this.api.asc_resetAllShortcutTypes();
+            // #153: restore the localized profile before custom shortcuts are applied.
+            this.api.asc_applyLocalizedShortcuts && this.api.asc_applyLocalizedShortcuts();
             for (const actionType in Asc.c_oAscDefaultShortcuts) {
                 const actionItem = this.getActionsMap()[actionType];
                 actionItem.shortcuts = Asc.c_oAscDefaultShortcuts[actionType].map(function(ascShortcut) {
@@ -484,6 +486,8 @@ define([
                 }
 
                 this.api.asc_resetAllShortcutTypes();
+                // #153: restore the localized profile before custom shortcuts are applied.
+                this.api.asc_applyLocalizedShortcuts && this.api.asc_applyLocalizedShortcuts();
                 
                 const modifiedShortcuts = _.flatten(_.values(storage));
                 if(modifiedShortcuts.length) {
