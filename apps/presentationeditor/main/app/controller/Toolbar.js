@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 /**
  *  Toolbar.js
@@ -35,6 +50,8 @@
 define([
     'core',
     'common/main/lib/component/Window',
+    'common/main/lib/util/SmartPicker',
+    'common/main/lib/view/SmartPickerMenu',
     'presentationeditor/main/app/collection/SlideThemes',
     'presentationeditor/main/app/controller/Transitions',
     'presentationeditor/main/app/controller/Animation',
@@ -280,6 +297,9 @@ define([
             PE.getCollection('SlideLayouts').bind({
                 reset: me.onResetSlides.bind(this)
             });
+            // Gateway wiring, the "/" trigger and the pending record are the
+            // same in all three editors; only insertLink below is not.
+            me._smartPicker = Common.Utils.SmartPicker.install(me);
         },
 
         setMode: function(mode) {
@@ -287,15 +307,14 @@ define([
                 me = this;
             this.mode = mode;
             this.toolbar.applyLayout(mode);
-            var url = 'https://github.com/elixiroffice';
 
             Common.UI.FeaturesManager.isFeatureEnabled('featuresTips', true) && Common.UI.TooltipManager.addTips({
                 'commentFilter' : {name: 'help-tip-comment-filter', placement: 'bottom-right', text: this.helpCommentFilter, header: this.helpCommentFilterHeader, target: '#comments-btn-sort', maxwidth: 300,
-                                   closable: false, isNewFeature: true, link: {text: _main.textLearnMore, url: url}},
+                                   closable: false, isNewFeature: true},
                 'masterTab' : {name: 'pe-help-tip-master-tab', placement: 'bottom-right', offset: {x: Common.UI.isRTL() ? -10 : 10, y: 0}, text: this.helpMasterTab, header: this.helpMasterTabHeader, target: 'li.ribtab #slideMaster',
-                                automove: true, maxwidth: 300, closable: false, isNewFeature: true, link: {text: _main.textLearnMore, url: url}},
+                                automove: true, maxwidth: 300, closable: false, isNewFeature: true},
                 'chartElements' : {name: 'help-tip-chart-elements', placement: 'bottom', text: this.helpChartElements, header: this.helpChartElementsHeader, target: '#id-document-holder-btn-chart-element', maxwidth: 300,
-                    automove: true, noHighlight: true, noArrow: true, closable: false, isNewFeature: true, link: {text: _main.textLearnMore, url: url}},
+                    automove: true, noHighlight: true, noArrow: true, closable: false, isNewFeature: true},
                 'gifPlayback' : {name:'pe-help-tip-gif-payback', placement: 'bottom', text: this.helpGifPlayback, header: this.helpGifPlaybackHeader, target: '#toolbar', maxwidth: 300,
                     automove: true, noArrow: true, noHighlight: true, closable: false, isNewFeature: true}
             });
@@ -1857,10 +1876,22 @@ define([
         },
 
         onSmartPickerClick: function() {
-            if (this.api && typeof this.api['asc_GetSelectedText'] === 'function') {
-                Common.Gateway.requestSmartPicker(this.api['asc_GetSelectedText']() || '', 'toolbar');
-            }
+            if (!this.api) return;
+            // Whatever the caret menu may still be waiting for, this reply
+            // will not be it. Dropping the record here is what keeps a request
+            // the host never answered or cancelled -- its modal closed some way
+            // that told us nothing -- from making this insertion delete a
+            // "/query" the user typed minutes ago somewhere else.
+            this._smartPicker.clear();
+            // Open Nextcloud's own Smart Picker, with no provider preselected so it
+            // shows its provider list. Deliberately not our caret menu: that exists
+            // to keep the "/" flow inside the editor, whereas this button is the
+            // "give me the full Nextcloud picker" entry point. No request is
+            // registered: nothing was typed to get here, so the reply must take
+            // the ordinary insertLink path and delete nothing.
+            Common.Gateway.requestSmartPicker('', 'toolbar', '');
         },
+
 
         onTablePickerSelect: function(picker, columns, rows, e) {
             if (this.api) {
@@ -1973,14 +2004,30 @@ define([
         },
 
         insertLink: function(data) { // gateway
-            
+            if (!this.api) return;
+            // null when this reply is not the answer to our request, in which
+            // case nothing must be deleted -- see Common.Utils.SmartPicker.
+            var replace = this._smartPicker.consume();
+            // Only if it is still there; the primitive deletes blind. See
+            // Common.Utils.SmartPicker.triggerStillThere.
+            if (replace && !Common.Utils.SmartPicker.triggerStillThere(this.api, replace)) {
+                replace = null;
+            }
+            if (replace && typeof this.api['pluginMethod_InputText'] === 'function') {
+                // Delete the "/" and the query typed after it. Both really are
+                // in the document: the trigger does not cancel the keystrokes.
+                this.api['pluginMethod_InputText']('', replace);
+            }
             var props   = new Asc.CHyperlinkProperty();
             props.put_Value(data);
             props.put_Bookmark(null);
             props.put_Text(data);
             this.api.add_Hyperlink(props);
-            
+
             Common.NotificationCenter.trigger('storage:link-insert', data);
+            if (replace !== null) {
+                Common.NotificationCenter.trigger('edit:complete');
+            }
         },
 
         insertPlainText: function(data) {
@@ -2800,11 +2847,9 @@ define([
             Common.Utils.InternalSettings.set('toolbar-active-tab', !editmode && !compactview);
 
             me.toolbar.render(_.extend({compactview: editmode ? compactview : true}, config));
-
-            // Smart Picker button visibility: show only when assistant is available.
-            Common.Gateway.on('setassistantavailable', function(available) {
-                me.toolbar.btnSmartPicker && me.toolbar.btnSmartPicker.setVisible(!!available);
-            });
+            if (me._smartPickerAvailable !== undefined) {
+                me.toolbar.btnSmartPicker && me.toolbar.btnSmartPicker.setVisible(me._smartPickerAvailable);
+            }
 
             var tab = {action: 'review', caption: me.toolbar.textTabCollaboration, layoutname: 'toolbar-collaboration', dataHintTitle: 'U'};
             var $panel = me.getApplication().getController('Common.Controllers.ReviewChanges').createToolbarPanel();

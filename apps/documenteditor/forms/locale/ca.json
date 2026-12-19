@@ -203,5 +203,6 @@
   "DE.Views.ApplicationView.txtSearch": "Cercar",
   "DE.Views.ApplicationView.txtShare": "Compartir",
   "DE.Views.ApplicationView.txtTheme": "Tema de la interfície",
+  "DE.Views.ApplicationView.textMultiplePages": "Diverses pàgines",
   "DE.Controllers.ApplicationController.txtCannotOpenLink": "Enllaç trencat. Corregeix l'enllaç o suprimeix-lo."
 }

@@ -45,5 +45,9 @@
   "PE.ApplicationView.txtPrint": "Друкаванне",
   "PE.ApplicationView.txtSearch": "Пошук",
   "PE.ApplicationView.txtShare": "Падзяліцца",
+  "common.view.modals.txtTitleProtected": "Абаронены файл",
+  "PE.ApplicationController.errorEditingDownloadas": "Падчас працы з дакументам адбылася памылка.<br>Выкарыстайце параметр \"Спампаваць як\", каб захаваць рэзервовую копію файла на цвёрды дыск камп’ютара.",
+  "PE.ApplicationController.txtNo": "Не",
+  "PE.ApplicationController.txtYes": "Так",
   "PE.ApplicationController.txtCannotOpenLink": "Спасылка паказвае на ячэйку, якая не існуе. Выпраўце ці выдаліце спасылку."
 }

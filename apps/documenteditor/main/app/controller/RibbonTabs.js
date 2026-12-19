@@ -513,8 +513,13 @@ define([
             $rp.prepend($proof, sep(), $speech, sep(), $lang, sep());
             var app = this.getApplication(),
                 sbView = function () { var c = app.getController('Statusbar'); return c && c.getView('Statusbar'); };
-            v.btnRevSpelling = v.liveMirror($rp.find('#slot-elx-rev-spelling'), function () { return rv.btnsSpelling && rv.btnsSpelling[0]; }, {
+            // Spelling opens the review pane like Word (F7); the underline on/off toggle stays in the status bar
+            v.btnRevSpelling = v.liveBtn($rp.find('#slot-elx-rev-spelling'), {
                 caption: v.txtSpelling, iconCls: 'toolbar__icon btn-elx-spelling', hint: v.tipSpelling
+            });
+            v.btnRevSpelling.on('click', function () {
+                var panes = app.getController('WordPanes');
+                panes && panes.open('spelling');
             });
             // Thesaurus and Word Count: two small buttons stacked next to the big Spelling one, like Word
             v.btnRevThesaurus = v.liveBtn($rp.find('#slot-elx-rev-thesaurus'), {cls: 'btn-toolbar', caption: v.txtThesaurus, iconCls: 'toolbar__icon btn-elx-thesaurus', hint: v.tipThesaurus});
@@ -743,6 +748,19 @@ define([
             Common.NotificationCenter.on('doc:mode-changed', function (mode) {
                 v.btnViewRead.toggle(mode === 'view', true);
                 v.btnViewPrint.toggle(mode !== 'view', true);
+            });
+
+            // Immersive: Focus (between Views and Show, as in Word)
+            $views.next('.separator').after('<div class="group" data-group="immersive">' + big('slot-elx-view-focus') + '</div><div class="separator long"></div>');
+            v.btnViewFocus = v.liveBtn($vp.find('#slot-elx-view-focus'), {
+                caption: v.txtFocus,
+                iconCls: 'toolbar__icon btn-elx-focus',
+                hint: v.tipFocus,
+                enableToggle: true,
+                lock: noViewLock
+            });
+            v.btnViewFocus.on('click', function () {
+                DE.getController('Focus').toggle();
             });
 
             // Show: Ruler, Navigation Pane (check boxes, like Word)

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 //#header-logo {
 //    background-color: @app-header-bg-color-dark;
 //    min-width: 15px + 90px + 5px;
@@ -31,6 +36,11 @@
         svg.icon {
             fill: @icon-toolbar-header-ie;
             fill: @icon-toolbar-header;
+            // The symbols stroke their paths with --icon-gray-primary, which
+            // the light themes leave unset (dark fallback). A fill on the
+            // <svg> never reaches paths inside a <use> shadow tree, but
+            // custom properties inherit through it.
+            --icon-gray-primary: @icon-toolbar-header;
         }
 
         .btn-slot {
@@ -614,6 +624,8 @@
     svg.icon {
         fill: @icon-toolbar-header-ie;
         fill: @icon-toolbar-header;
+        // See .toolbar .extra svg.icon above
+        --icon-gray-primary: @icon-toolbar-header;
 
         &.icon-save {
             &.btn-save-coauth, &.btn-synch {
@@ -707,3 +719,9 @@
 }
 
 
+
+// Desktop (Windows, Linux): a tab moved to its own window gets a title bar drawn by the window over the page's title row,
+// with its own user avatar and window buttons. The page's avatar would peep out under the close button.
+body.desktop-singlewindow #box-document-title .btn-current-user {
+    visibility: hidden;
+}

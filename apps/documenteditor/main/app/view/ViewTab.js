@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 /**
  *  ViewTab.js
@@ -70,6 +85,7 @@ define([
                 '</div>' +
                 '<div class="elset">' +
                     '<span class="btn-slot text" id="slot-btn-multiple-pages" style="text-align: center;"></span>' +
+                    '<span class="btn-slot text" id="slot-btn-pageless" style="text-align: center;"></span>' +
                 '</div>' +
             '</div>' +
             '<div class="separator long"></div>' +
@@ -153,6 +169,9 @@ define([
                 }, me));
                 me.btnMultiplePages.on('click', _.bind(function (e) {
                     me.fireEvent('pages:multiple', [e.pressed]);
+                }, me));
+                me.btnPageless.on('click', _.bind(function (e) {
+                    me.fireEvent('pages:pageless', [e.pressed]);
                 }, me));
                 me.btnZoom100.on('click', _.bind(function (e) {
                     me.fireEvent('zoom:100');
@@ -313,6 +332,19 @@ define([
                 });
                 this.lockedControls.push(this.btnMultiplePages);
 
+                this.btnPageless = new Common.UI.Button({
+                    cls: 'btn-toolbar',
+                    iconCls: 'toolbar__icon btn-pageless',
+                    lock: [_set.lostConnect, _set.disableOnStart],
+                    caption: this.textPageless,
+                    pressed: Common.localStorage.getBool("de-pageless-mode", false) && !Common.localStorage.getBool("de-zoom-multipage", false),
+                    enableToggle: true,
+                    dataHint: '1',
+                    dataHintDirection: 'bottom',
+                    dataHintOffset: 'small',
+                });
+                this.lockedControls.push(this.btnPageless);
+
                 this.btnZoom100 = new Common.UI.Button({
                     cls: 'btn-toolbar',
                     iconCls: 'toolbar__icon btn-zoom-100',
@@ -440,12 +472,15 @@ define([
                 this.btnInterfaceTheme.render($host.find('#slot-btn-interface-theme'));
                 this.btnDarkDocument.render($host.find('#slot-btn-dark-document'));
                 this.btnMultiplePages.render($host.find('#slot-btn-multiple-pages'));
+                this.btnPageless.render($host.find('#slot-btn-pageless'));
                 this.btnZoom100.render($host.find('#slot-btn-zoom-100'));
                 this.chStatusbar.render($host.find('#slot-chk-statusbar'));
                 this.chToolbar.render($host.find('#slot-chk-toolbar'));
                 this.chRulers.render($host.find('#slot-chk-rulers'));
                 this.btnMacros && this.btnMacros.render($host.find('#slot-btn-macros'));
                 this.chLeftMenu.render($host.find('#slot-chk-leftmenu'));
+                // Office has no Left panel control (Word: View > Show > Navigation Pane; PowerPoint: Normal view).
+                this.chLeftMenu.setVisible(false);
                 this.chRightMenu.render($host.find('#slot-chk-rightmenu'));
                 this.btnSelectTool && this.btnSelectTool.render($host.find('#slot-btn-select-tool-view'));
                 this.btnHandTool && this.btnHandTool.render($host.find('#slot-btn-hand-tool-view'));
@@ -476,6 +511,7 @@ define([
                 this.btnInterfaceTheme.updateHint(this.tipInterfaceTheme);
                 this.btnDarkDocument.updateHint(this.tipDarkDocument);
                 this.btnMultiplePages.updateHint(this.tipMultiplePages);
+                this.btnPageless.updateHint(this.tipPageless);
                 this.btnZoom100.updateHint(this.tipZoom100);
                 this.btnsFitToPage.forEach(function (btn) {
                     btn.updateHint(me.tipFitToPage);
@@ -545,10 +581,12 @@ define([
             textAlwaysShowToolbar: 'Always show toolbar',
             textRulers: 'Rulers',
             textDarkDocument: 'Dark document',
+            textPageless: 'Pageless',
             tipHeadings: 'Headings',
             tipFitToPage: 'Fit to page',
             tipFitToWidth: 'Fit to width',
             tipInterfaceTheme: 'Interface theme',
+            tipPageless: 'Show the document as one continuous sheet',
             tipDarkDocument: 'Dark document',
             textLeftMenu: 'Left panel',
             textRightMenu: 'Right panel',

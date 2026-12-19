@@ -25,6 +25,8 @@ define([
     var visible = true;
     var originalHeight = 0;
     var $menu = null;
+    var customIds = [];
+    var observers = [];  // watch the disabled state of the ribbon buttons behind the added commands
 
     var CSS =
         'body.elx-no-qat #box-document-title > .hedset[role="menubar"],' +
@@ -39,13 +41,21 @@ define([
         ' border: 1px solid var(--border-toolbar, #cbcbcb); box-shadow: 0 4px 16px rgba(0,0,0,.2); }' +
         '.elx-qa-menu button { display: block; width: 100%; padding: 6px 16px; border: 0; border-radius: 3px; background: transparent;' +
         ' color: inherit; font: inherit; font-size: 12px; text-align: start; white-space: nowrap; cursor: pointer; }' +
-        '.elx-qa-menu button:hover, .elx-qa-menu button:focus-visible { background: var(--highlight-button-hover, #e0e0e0); outline: none; }';
+        '.elx-qa-menu button:hover, .elx-qa-menu button:focus-visible { background: var(--highlight-button-hover, #e0e0e0); outline: none; }' +
+        '.elx-qat-cmd { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;' +
+        ' min-width: 24px; padding: 0; margin: 0 2px; vertical-align: middle; }' +
+        '.elx-qat-cmd:disabled { cursor: default; opacity: .45; }';
 
     function app() { return window.DE || window.SSE || window.PE || window.PDFE || window.VE || null; }
 
     function viewport() {
         var a = app(), c = a && a.getController && a.getController('Viewport');
         return c || null;
+    }
+
+    function toolbar() {
+        var a = app(), c = a && a.getController && a.getController('Toolbar');
+        return c && c.toolbar || null;
     }
 
     function titleItem() {
@@ -59,6 +69,39 @@ define([
 
     function store(v) {
         try { Common.localStorage.setBool(KEY, v); } catch (e) {}
+    }
+
+    function customKey() {
+        return (window.SSE ? 'sse-' : window.PE ? 'pe-' : window.PDFE ? 'pdfe-' : 'de-') + 'quick-access-custom';
+    }
+
+    function readCustom() {
+        try {
+            var value = JSON.parse(Common.localStorage.getItem(customKey()) || '[]');
+            return $.isArray(value) ? value.filter(function (id) { return typeof id === 'string'; }) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function storeCustom(ids) {
+        customIds = ids;
+        try { Common.localStorage.setItem(customKey(), JSON.stringify(ids)); } catch (e) {}
+    }
+
+    function idOf(c) {
+        return c.btn.options.id || c.btn.cmpEl.attr('id') || (c.tab + '|' + c.label);
+    }
+
+    function findById(id) {
+        var tb = toolbar();
+        if (!tb || !window.ElixirCommandIndex) return null;
+        var commands = window.ElixirCommandIndex.build(tb);
+        for (var i = 0; i < commands.length; i++) {
+            var c = commands[i];
+            if (!c.item && idOf(c) === id) return c;
+        }
+        return null;
     }
 
     // the title row is as high as the default title height without the quick access toolbar
@@ -96,21 +139,108 @@ define([
                         : (h && h.txtShowQuickAccess) || 'Show Quick Access Toolbar');
     }
 
-    function openMenu(x, y) {
+    function addLabel() {
+        var c = viewport(), h = c && c.header;
+        return (h && h.txtAddToQuickAccess) || 'Add to Quick Access Toolbar';
+    }
+
+    function removeLabel() {
+        var c = viewport(), h = c && c.header;
+        return (h && h.txtRemoveFromQuickAccess) || 'Remove from Quick Access Toolbar';
+    }
+
+    function openMenu(x, y, items) {
         closeMenu();
         Common.UI.Menu && Common.UI.Menu.Manager && Common.UI.Menu.Manager.hideAll();
-        $menu = $('<div class="elx-qa-menu" role="menu"><button type="button" role="menuitem"></button></div>').appendTo(document.body);
-        $menu.find('button').text(label()).on('click', function () {
-            closeMenu();
-            api.set(!visible);
-            Common.NotificationCenter.trigger('edit:complete');
+        items = items || [{ label: label(), action: function () { api.set(!visible); } }];
+        $menu = $('<div class="elx-qa-menu" role="menu"></div>').appendTo(document.body);
+        items.forEach(function (item) {
+            $('<button type="button" role="menuitem"></button>')
+                .text(item.label)
+                .on('click', function () {
+                    closeMenu();
+                    item.action();
+                    Common.NotificationCenter.trigger('edit:complete');
+                })
+                .appendTo($menu);
         });
         var w = $menu.outerWidth(), h = $menu.outerHeight();
         $menu.css({ left: Math.max(4, Math.min(x, window.innerWidth - w - 4)), top: Math.max(4, Math.min(y, window.innerHeight - h - 4)) });
         $(document).on('mousedown.elxqa', function (e) { if (!$(e.target).closest('.elx-qa-menu').length) closeMenu(); });
         $(document).on('keydown.elxqa', function (e) { if (e.keyCode === 27) { e.preventDefault(); closeMenu(); Common.NotificationCenter.trigger('edit:complete'); } });
         $(window).on('blur.elxqa resize.elxqa', closeMenu);
-        setTimeout(function () { $menu && $menu.find('button').focus(); }, 0);
+        setTimeout(function () { $menu && $menu.find('button').first().focus(); }, 0);
+    }
+
+    function addCustom(id) {
+        if (customIds.indexOf(id) >= 0) return;
+        storeCustom(customIds.concat([id]));
+        render();
+    }
+
+    function removeCustom(id) {
+        var ids = customIds.filter(function (stored) { return stored !== id; });
+        if (ids.length === customIds.length) return;
+        storeCustom(ids);
+        render();
+    }
+
+    function render() {
+        var $slot = $('#slot-btn-dt-quick-access');
+        if (!$slot.length) return;
+        $('.elx-qat-cmd').remove();
+        observers.forEach(function (o) { o.disconnect(); });
+        observers = [];
+        customIds.forEach(function (id) {
+            var c = findById(id), tb = toolbar();
+            if (!c || !tb) return;
+            var text = c.label || id,
+                $button = $('<button type="button" class="btn-header elx-qat-cmd" role="menuitem"></button>')
+                    .attr({ 'aria-label': text, title: text, 'data-elx-qat-id': id })
+                    .on('click', function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if ($button.prop('disabled')) return;
+                        window.ElixirCommandIndex.run(c, tb);
+                    });
+
+            var $icon = c.btn.cmpEl.find('.icon').first().clone();
+            if ($icon.length) $button.append($icon);
+            else $button.text(text.charAt(0).toUpperCase());
+
+            function syncDisabled(disabled) { $button.prop('disabled', !!disabled); }
+            syncDisabled(window.ElixirCommandIndex.isDisabled(c));
+            // Common.UI.Button only triggers 'disabled' when its options.signals ask for it, so follow
+            // the ribbon button element itself (setDisabled toggles its class and disabled attribute).
+            if (window.MutationObserver) {
+                var observer = new MutationObserver(function () { syncDisabled(window.ElixirCommandIndex.isDisabled(c)); });
+                observer.observe(c.btn.cmpEl[0], { attributes: true, attributeFilter: ['class', 'disabled'] });
+                observers.push(observer);
+            }
+            $button.insertBefore($slot);
+        });
+    }
+
+    function commandFromEvent(e) {
+        var tb = toolbar();
+        if (!tb || !window.ElixirCommandIndex) return null;
+        var commands = window.ElixirCommandIndex.build(tb);
+        for (var i = 0; i < commands.length; i++) {
+            var c = commands[i], element = c.btn && c.btn.cmpEl && c.btn.cmpEl[0];
+            if (!c.item && element && element.contains(e.target)) return c;
+        }
+        return null;
+    }
+
+    function commandMenuItems(c) {
+        var id = idOf(c), stored = customIds.indexOf(id) >= 0;
+        return [
+            {
+                label: stored ? removeLabel() : addLabel(),
+                action: function () { stored ? removeCustom(id) : addCustom(id); }
+            },
+            { label: label(), action: function () { api.set(!visible); } }
+        ];
     }
 
     // right click on the quick access toolbar or on the empty part and the tabs of the ribbon tab row
@@ -118,6 +248,26 @@ define([
         if ($('body').hasClass('eo-compact-editor')) return;
         var $t = $(e.target);
         if ($t.closest('.elx-qa-menu').length) { e.preventDefault(); return; }
+        var $custom = $t.closest('.elx-qat-cmd');
+        if ($custom.length) {
+            e.preventDefault();
+            e.stopPropagation();
+            var customId = $custom.data('elx-qat-id');
+            openMenu(e.clientX, e.clientY, [
+                { label: removeLabel(), action: function () { removeCustom(customId); } },
+                { label: label(), action: function () { api.set(!visible); } }
+            ]);
+            return;
+        }
+        if ($t.closest('#toolbar section.panel[data-tab]').length && $t.closest('.btn-group, .btn, button').length) {
+            var command = commandFromEvent(e);
+            if (command) {
+                e.preventDefault();
+                e.stopPropagation();
+                openMenu(e.clientX, e.clientY, commandMenuItems(command));
+                return;
+            }
+        }
         var onBar = !!$t.closest('#box-document-title > .hedset[role="menubar"]').length;
         var onTabs = false;
         var $tb = $('#toolbar');
@@ -164,6 +314,8 @@ define([
         var t = titleItem();
         if (t && t.item && t.item.height) originalHeight = t.item.height;
         apply();
+        customIds = readCustom();
+        render();
     });
     // the class is set at once so that the quick access toolbar never flashes
     $('body').toggleClass('elx-no-qat', !visible);

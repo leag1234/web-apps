@@ -35,5 +35,14 @@
   "SSE.ApplicationView.txtFullScreen": "ເຕັມຈໍ",
   "SSE.ApplicationView.txtPrint": "ພິມ",
   "SSE.ApplicationView.txtShare": "ແບ່ງປັນ",
+  "common.view.modals.txtIncorrectPwd": "ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ",
+  "common.view.modals.txtOpenFile": "ໃສ່ລະຫັດຜ່ານເພື່ອເປີດໄຟລ໌",
+  "common.view.modals.txtTitleProtected": "ຟາຍທີ່ໄດ້ຮັບການປົກປ້ອງ",
+  "common.view.SearchBar.textFind": "ຄົ້ນຫາ",
+  "SSE.ApplicationController.errorToken": "ເຄື່ອງໝາຍຄວາມປອດໄພເອກະສານບໍ່ຖືກຕ້ອງ. <br> ກະລຸນາຕິດຕໍ່ຜູ້ເບິ່ງແຍງລະບົບເອກະສານຂອງທ່ານ.",
+  "SSE.ApplicationController.titleLicenseExp": "ໃບອະນຸຍາດໝົດອາຍຸ",
+  "SSE.ApplicationController.txtNo": "ບໍ່",
+  "SSE.ApplicationController.txtYes": "ແມ່ນແລ້ວ",
+  "SSE.ApplicationView.txtSearch": "ຄົ້ນຫາ",
   "SSE.ApplicationController.txtCannotOpenLink": "ບໍ່ມີການອ້າງອີງຈຸດເຊື່ອມຕໍ່. ກະລຸນາແກ້ໄຂ ຫຼື ລົບຈຸດເຊື່ອມຕໍ່."
 }

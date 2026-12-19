@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 /**
  * Base class
  * @global
@@ -4397,7 +4402,7 @@ ApiInterface.prototype.WorksheetFunction = ApiInterface.prototype.GetWorksheetFu
 function ApiWorksheetFunction(api) {}
 
 // + "\t * @returns {number | string | boolean}\n" + "\t */
-\n" + "\tApiWorksheetFunction.prototype." + i.replaceAll(".","_")  + "= function (" + test2 + ") \n" + "\t\treturn this.private_calculateFunction(\"" + i + "\", arguments);\n" + "\t;"{ return 0; };
+// \n" + "\tApiWorksheetFunction.prototype." + i.replaceAll(".","_")  + "= function (" + test2 + ") \n" + "\t\treturn this.private_calculateFunction(\"" + i + "\", arguments);\n" + "\t;"{ return 0; };
 
 /**
  * For double-byte character set (DBCS) languages, the function changes full-width (double-byte) characters to half-width (single-byte) characters.
@@ -16391,5 +16396,4 @@ ApiUniqueValues.prototype.GetFillColor = ApiFormatCondition.prototype.GetFillCol
  * @since 9.1.0
  */
 ApiUniqueValues.prototype.SetFillColor = ApiFormatCondition.prototype.SetFillColor;{};
-
 

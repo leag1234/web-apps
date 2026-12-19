@@ -56,5 +56,6 @@
   "VE.ApplicationView.txtPrint": "הדפס",
   "VE.ApplicationView.txtSearch": "מצא",
   "VE.ApplicationView.txtShare": "שיתוף",
+  "VE.ApplicationController.errorCopyDisabled": "לא ניתן להעתיק את התוכן של המסמך מסיבות אבטחה",
   "VE.ApplicationController.txtCannotOpenLink": "הפניה לקישור אינה קיימת. נא לתקן את הקישור או למחוק אותו."
 }

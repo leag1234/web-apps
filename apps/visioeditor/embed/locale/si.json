@@ -53,5 +53,7 @@
   "VE.ApplicationView.txtPrint": "මුද්‍රණය",
   "VE.ApplicationView.txtSearch": "සොයන්න",
   "VE.ApplicationView.txtShare": "බෙදාගන්න",
+  "VE.ApplicationController.txtNo": "නැහැ",
+  "VE.ApplicationController.txtYes": "ඔව්",
   "VE.ApplicationController.txtCannotOpenLink": "යොමුවේ සබැඳිය නොපවතී. සබැඳිය නිවැරදි කරන්න හෝ එය මකන්න."
 }

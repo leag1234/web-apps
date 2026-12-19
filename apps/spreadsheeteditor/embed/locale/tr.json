@@ -51,5 +51,7 @@
   "SSE.ApplicationView.txtPrint": "Yazdır",
   "SSE.ApplicationView.txtSearch": "Bul",
   "SSE.ApplicationView.txtShare": "Paylaş",
+  "SSE.ApplicationController.txtNo": "Hayır",
+  "SSE.ApplicationController.txtYes": "Evet",
   "SSE.ApplicationController.txtCannotOpenLink": "Link referansı mevcut değil. Lütfen linki düzeltin veya silin."
 }

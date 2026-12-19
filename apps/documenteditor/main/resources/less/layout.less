@@ -79,3 +79,31 @@ label {
     width: 100%;
     height: 100%;
 }
+
+body.elx-focus {
+    #app-title,
+    #toolbar,
+    #statusbar,
+    #left-menu,
+    #right-menu {
+        display: none !important;
+    }
+
+    #editor-frame {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+body.elx-focus.elx-focus-ribbon {
+    #toolbar {
+        display: block !important;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10000;
+    }
+}

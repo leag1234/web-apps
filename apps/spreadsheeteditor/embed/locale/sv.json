@@ -52,5 +52,8 @@
   "SSE.ApplicationController.txtNo": "Nej",
   "SSE.ApplicationController.txtPressLink": "Klicka på länken för att öppna den",
   "SSE.ApplicationController.txtYes": "Ja",
+  "SSE.ApplicationController.errorCopyDisabled": "För säkerhetsskäl kan inte innehållet i det här dokumentet kopieras.",
+  "SSE.ApplicationController.errorToken": "Dokumentets säkerhetstoken är inte korrekt.<br>Vänligen kontakta din dokumentservers administratör.",
+  "SSE.ApplicationController.titleLicenseExp": "Licensen har gått ut",
   "SSE.ApplicationController.txtCannotOpenLink": "Länkreferensen finns inte. Korrigera länken eller ta bort den."
 }

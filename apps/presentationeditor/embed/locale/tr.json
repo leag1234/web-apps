@@ -51,5 +51,7 @@
   "PE.ApplicationView.txtPrint": "Yazdır",
   "PE.ApplicationView.txtSearch": "Bul",
   "PE.ApplicationView.txtShare": "Paylaş",
+  "PE.ApplicationController.txtNo": "Hayır",
+  "PE.ApplicationController.txtYes": "Evet",
   "PE.ApplicationController.txtCannotOpenLink": "Link referansı mevcut değil. Lütfen linki düzeltin veya silin."
 }

@@ -65,5 +65,9 @@
   "DE.ApplicationView.txtPrint": "Yazdır",
   "DE.ApplicationView.txtSearch": "Arama",
   "DE.ApplicationView.txtShare": "Paylaş",
+  "DE.ApplicationController.textCancel": "İptal",
+  "DE.ApplicationController.textOk": "Tamam",
+  "DE.ApplicationController.txtNo": "Hayır",
+  "DE.ApplicationController.txtYes": "Evet",
   "DE.ApplicationController.txtCannotOpenLink": "Link referansı mevcut değil. Lütfen linki düzeltin veya silin."
 }

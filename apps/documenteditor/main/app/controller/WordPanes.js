@@ -8,6 +8,8 @@
  *              Font, Paragraph and Page Setup dialogs
  *   Alt+F10    Selection: the objects of the document (front first), click to select, eye to show / hide,
  *              double click to rename, Show All / Hide All, Bring Forward / Send Backward
+ *   F7         Spelling: the next misspelled word, its suggestions, Change, Change All, Ignore, Ignore All and Add to
+ *              Dictionary
  *   Shift+F7   Thesaurus: meanings and synonyms of the word at the cursor, in the language of the text, from the offline
  *              MyThes thesaurus files of the dictionaries folder (17 languages, see docs/thesaurus.md; loaded when
  *              needed, read with HTTP range requests, nothing leaves the server); click a
@@ -35,6 +37,9 @@ define([
             this.api.asc_registerCallback('asc_onFocusObject', refresh);
             this.api.asc_registerCallback('asc_onDocumentContentReady', refresh);
             this.api.asc_registerCallback('asc_onWordViewChanged', refresh);
+            this.api.asc_registerCallback('asc_onSpellCheckVariantsFound', this.onSpellCheckVariantsFound.bind(this));
+            this.api.asc_registerCallback('asc_onSpellCheckComplete', this.onSpellCheckComplete.bind(this));
+            Common.NotificationCenter.on('spelling:pane', this.onSpellingPane.bind(this));
             document.addEventListener('keydown', _.bind(this.onKey, this), true);
         },
 
@@ -48,6 +53,10 @@ define([
                 if (Common.Utils.ModalWindow.isVisible()) return;
                 this.stop(e);
                 this.toggle('selection');
+            } else if (e.keyCode === K.F7 && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                if (Common.Utils.ModalWindow.isVisible()) return;
+                this.stop(e);
+                this.toggle('spelling');
             } else if (e.keyCode === K.F7 && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
                 if (Common.Utils.ModalWindow.isVisible()) return;
                 this.stop(e);
@@ -84,6 +93,18 @@ define([
                     '#elx-task-pane .elx-rf-key{margin:4px 0 0 10px;font-weight:bold;color:var(--text-secondary,#555);}' +
                     '#elx-task-pane .elx-rf-val{margin:0 0 0 22px;}' +
                     '#elx-task-pane .elx-sp-tools{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;}' +
+                    // Spelling pane (F7): themed list of suggestions and buttons
+                    '#elx-task-pane .elx-spelling .elx-sp-word{font-size:13px;font-weight:bold;margin:2px 0 6px;min-height:16px;}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-suggestions{display:flex;flex-direction:column;border:1px solid var(--border-regular-control,#ccc);max-height:180px;overflow:auto;margin-bottom:8px;}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-suggestions:empty{display:none;}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-suggestion{background:none;border:0;color:inherit;text-align:left;padding:3px 6px;cursor:pointer;font-size:12px;}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-suggestion:hover{background:var(--highlight-button-hover,#e0e0e0);}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-suggestion.selected{background:var(--highlight-button-pressed,#cbcbcb);}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-tools button{background:var(--background-normal,#fff);color:var(--text-normal,#333);border:1px solid var(--border-regular-control,#ccc);border-radius:2px;padding:3px 8px;cursor:pointer;}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-tools button:hover:not(:disabled){background:var(--highlight-button-hover,#e0e0e0);}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-tools button:disabled{opacity:.45;cursor:default;}' +
+                    '#elx-task-pane .elx-spelling .elx-sp-complete{margin-top:8px;}' +
+                    '#elx-task-pane .elx-spelling .hidden{display:none;}' +
                     '#elx-task-pane .elx-sp-tools button{font-size:11px;padding:2px 6px;}' +
                     '#elx-task-pane .elx-sp-item{display:flex;align-items:center;padding:3px 4px;cursor:pointer;border:1px solid transparent;}' +
                     '#elx-task-pane .elx-sp-item:hover{background:var(--highlight-button-hover,#e0e0e0);}' +
@@ -95,7 +116,7 @@ define([
                 ).appendTo('head');
             }
             this.close(true);
-            var me = this, title = {reveal: this.txtReveal, selection: this.txtSelection, thesaurus: this.txtThesaurus}[kind];
+            var me = this, title = {reveal: this.txtReveal, selection: this.txtSelection, spelling: this.txtSpelling, thesaurus: this.txtThesaurus}[kind];
             var $host = $('#editor_sdk').parent();
             var $pane = $('<div id="elx-task-pane" role="complementary" tabindex="-1"><div class="elx-tp-head"><span></span>' +
                 '<button class="elx-tp-close" type="button">&#x2715;</button></div><div class="elx-tp-body"></div></div>');
@@ -105,6 +126,7 @@ define([
             $host.append($pane);
             this._pane = kind;
             this.refresh();
+            if (kind === 'spelling') this.api.asc_nextWord();
         },
 
         close: function (silent) {
@@ -122,7 +144,121 @@ define([
             if (!$body.length) return;
             if (this._pane === 'reveal') this.renderReveal($body);
             else if (this._pane === 'selection') this.renderSelection($body);
+            else if (this._pane === 'spelling') this.renderSpelling($body);
             else if (!$body.children().length) this.renderThesaurus($body);
+            this.updateSpelling();
+        },
+
+        // ---- Spelling ------------------------------------------------------------------------
+        renderSpelling: function ($body) {
+            if (!$body.children('.elx-spelling').length) {
+                $body.append(
+                    '<div class="elx-spelling">' +
+                        '<div class="elx-sp-word"></div>' +
+                        '<div class="elx-sp-suggestions"></div>' +
+                        '<div class="elx-sp-tools"></div>' +
+                        '<div class="elx-sp-complete hidden"></div>' +
+                    '</div>'
+                );
+                var me = this;
+                $body.find('.elx-sp-tools').append(
+                    [['change', me.txtSpChange], ['change-all', me.txtSpChangeAll], ['ignore', me.txtSpIgnore],
+                     ['ignore-all', me.txtSpIgnoreAll], ['dictionary', me.txtSpAddDictionary], ['next', me.txtSpNext]].map(function (b) {
+                        return $('<button type="button"></button>').attr('data-action', b[0]).text(b[1]);
+                    })
+                ).on('click', 'button', function (e) { me.onSpellingAction(e.target.getAttribute('data-action')); });
+                $body.find('.elx-sp-complete').text(me.txtSpComplete);
+                $body.find('.elx-sp-suggestions').on('click', '.elx-sp-suggestion', function () {
+                    $(this).siblings().removeClass('selected');
+                    $(this).addClass('selected');
+                });
+            }
+            // The suggestions may already be known (no asc_onSpellCheckVariantsFound then): read the selection here too
+            this.readSpellObject();
+        },
+
+        onSpellCheckVariantsFound: function () {
+            if (this._pane !== 'spelling') return;
+            this.readSpellObject();
+        },
+
+        readSpellObject: function () {
+            var selected = this.api.getSelectedElements ? this.api.getSelectedElements() : [];
+            this._spellObject = null;
+            for (var i = 0; i < selected.length; i++) {
+                if (selected[i].get_ObjectType() === Asc.c_oAscTypeSelectElement.SpellCheck) {
+                    this._spellObject = selected[i].get_ObjectValue();
+                    break;
+                }
+            }
+            this.updateSpelling();
+        },
+
+        onSpellCheckComplete: function () {
+            this._spellObject = null;
+            if (this._pane === 'spelling') this.updateSpelling();
+        },
+
+        onSpellingPane: function () {
+            this.open('spelling');
+        },
+
+        updateSpelling: function () {
+            var $pane = $('#elx-task-pane .elx-spelling');
+            if (!$pane.length) return;
+            var property = this._spellObject,
+                word = property && property.get_Word(),
+                variants = (property && property.get_Variants()) || [],
+            $list = $pane.find('.elx-sp-suggestions').empty();
+            variants.forEach(function (variant) {
+                $('<button type="button" class="elx-sp-suggestion"></button>').text(variant).appendTo($list);
+            });
+            $pane.find('.elx-sp-word').text(word || '');
+            $pane.find('.elx-sp-complete').toggleClass('hidden', !!word);
+            $pane.find('.elx-sp-tools button').prop('disabled', !word);
+            $pane.find('.elx-sp-suggestion').removeClass('selected').first().addClass('selected');
+            $pane.find('[data-action="next"]').prop('disabled', false);
+        },
+
+        onSpellingAction: function (action) {
+            var property = this._spellObject,
+                suggestion = $('#elx-task-pane .elx-sp-suggestion.selected').text() ||
+                    $('#elx-task-pane .elx-sp-suggestion').first().text();
+            if (action === 'next') {
+                this.api.asc_nextWord();
+            } else if (property) {
+                if (action === 'change' || action === 'change-all') {
+                    if (!suggestion) return;
+                    this.api.asc_replaceMisspelledWord(suggestion, property);
+                    if (action === 'change-all') this.changeAll(suggestion, property.get_Word());
+                    else this.api.asc_nextWord();
+                } else if (action === 'ignore') {
+                    this.api.asc_ignoreMisspelledWord(property, false);
+                    this.api.asc_nextWord();
+                } else if (action === 'ignore-all') {
+                    this.api.asc_ignoreMisspelledWord(property, true);
+                    this.api.asc_nextWord();
+                } else if (action === 'dictionary') {
+                    this.api.asc_spellCheckAddToDictionary(property);
+                    this.api.asc_nextWord();
+                }
+            }
+            Common.NotificationCenter.trigger('edit:complete', this, {restorefocus: true});
+        },
+
+        changeAll: function (replacement, original) {
+            var guard = 0;
+            while (this.api.asc_nextWord() && guard++ < 10000) {
+                var selected = this.api.getSelectedElements ? this.api.getSelectedElements() : [];
+                for (var i = 0; i < selected.length; i++) {
+                    if (selected[i].get_ObjectType() === Asc.c_oAscTypeSelectElement.SpellCheck) {
+                        var property = selected[i].get_ObjectValue();
+                        if (property.get_Word() !== original) return;
+                        this.api.asc_replaceMisspelledWord(replacement, property);
+                        break;
+                    }
+                }
+            }
         },
 
         // ---- Reveal Formatting --------------------------------------------------------------
@@ -387,6 +523,14 @@ define([
         txtInsert: 'Insert',
         txtReveal: 'Reveal Formatting',
         txtSelection: 'Selection',
+        txtSpelling: 'Spelling',
+        txtSpChange: 'Change',
+        txtSpChangeAll: 'Change All',
+        txtSpIgnore: 'Ignore',
+        txtSpIgnoreAll: 'Ignore All',
+        txtSpAddDictionary: 'Add to Dictionary',
+        txtSpNext: 'Next',
+        txtSpComplete: 'The spelling check is complete.',
         txtClose: 'Close',
         txtSelectedText: 'Selected text',
         txtSampleText: 'Sample Text',

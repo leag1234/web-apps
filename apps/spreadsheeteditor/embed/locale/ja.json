@@ -55,5 +55,6 @@
   "SSE.ApplicationView.txtPrint": "印刷する",
   "SSE.ApplicationView.txtSearch": "検索",
   "SSE.ApplicationView.txtShare": "シェア",
+  "SSE.ApplicationController.errorCopyDisabled": "セキュリティ上の理由により、この文書の内容はコピーできません。",
   "SSE.ApplicationController.txtCannotOpenLink": "リンク参照が存在しません。 リンクを修正するか、ご削除ください。"
 }

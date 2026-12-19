@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 define([
@@ -161,6 +176,10 @@ define([
                 me.fireEvent('pages:multiple', [btn.pressed])
             })
 
+            me.btnFocus.on('click', function () {
+                DE.getController('Focus').toggle();
+            });
+
             me.btnDocInfo.menu.on('show:after', _.bind(this.onDocInfoShow, this));
 
             me.onChangeProtectDocument();
@@ -214,6 +233,12 @@ define([
                     hintAnchor: 'top',
                     toggleGroup: 'multiple-pages',
                     pressed: Common.localStorage.getBool("de-zoom-multipage", false),
+                    enableToggle: true
+                });
+
+                this.btnFocus = new Common.UI.Button({
+                    hintAnchor: 'top',
+                    hint: this.tipFocus,
                     enableToggle: true
                 });
 
@@ -387,6 +412,7 @@ define([
                 this.fireEvent('render:before', [this.$layout]);
 
                 _btn_render(me.btnMultiplePages, $('#status-btn-multiple-pages', me.$layout));
+                _btn_render(me.btnFocus, $('#status-btn-focus', me.$layout));
                 _btn_render(me.btnZoomToPage, $('#btn-zoom-topage', me.$layout));
                 _btn_render(me.btnZoomToWidth, $('#btn-zoom-towidth', me.$layout));
                 _btn_render(me.cntZoom, $('.cnt-zoom',me.$layout));
@@ -529,7 +555,9 @@ define([
             },
 
             onDocInfoShow: function() {
-                this.api && this.api.startGetDocInfo();
+                if (!this.api) return;
+                this._selInfo = this.api.asc_GetSelectionDocInfo ? this.api.asc_GetSelectionDocInfo() : null;
+                this.api.startGetDocInfo();
             },
 
             scheduleWordCount: function(delay) {
@@ -582,18 +610,16 @@ define([
                 if (obj && obj.get_WordsCount()>-1)
                     this._liveWords = obj.get_WordsCount();
                 if (obj && this.btnDocInfo && this.btnDocInfo.menu) {
-                    if (obj.get_PageCount()>-1)
-                        this.btnDocInfo.menu.items[0].options.value = obj.get_PageCount();
-                    if (obj.get_ParagraphCount()>-1)
-                        this.btnDocInfo.menu.items[1].options.value = obj.get_ParagraphCount();
-                    if (obj.get_WordsCount()>-1)
-                        this.btnDocInfo.menu.items[2].options.value = obj.get_WordsCount();
-                    if (obj.get_SymbolsCount()>-1)
-                        this.btnDocInfo.menu.items[3].options.value = obj.get_SymbolsCount();
-                    if (obj.get_SymbolsWSCount()>-1)
-                        this.btnDocInfo.menu.items[4].options.value = obj.get_SymbolsWSCount();
+                    var me = this,
+                        items = this.btnDocInfo.menu.items,
+                        sel = this._selInfo;
+                    ['get_PageCount', 'get_ParagraphCount', 'get_WordsCount', 'get_SymbolsCount', 'get_SymbolsWSCount'].forEach(function(getter, i) {
+                        var total = obj[getter](),
+                            part = sel ? sel[getter]() : -1;
+                        if (total>-1)
+                            items[i].options.value = part>-1 ? Common.Utils.String.format(me.txtSelectionOf, part, total) : total;
+                    });
                     if (!this.timerDocInfo) { // start timer for filling info
-                        var me = this;
                         this.timerDocInfo = setInterval(function(){
                             me.fillDocInfo();
                         }, 300);
@@ -627,6 +653,7 @@ define([
             goToPageText        : 'Go to Page',
             tipFitPage          : 'Fit to Page',
             tipFitWidth         : 'Fit to Width',
+            tipFocus            : 'Focus: concentrate on the document without distractions',
             tipZoomIn           : 'Zoom In',
             tipZoomOut          : 'Zoom Out',
             tipZoomFactor       : 'Magnification',
@@ -646,7 +673,8 @@ define([
             txtWords: 'Words',
             txtParagraphs: 'Paragraphs',
             txtSymbols: 'Symbols',
-            txtSpaces: 'Symbols with spaces'
+            txtSpaces: 'Symbols with spaces',
+            txtSelectionOf: '{0} of {1}'
         }, DE.Views.Statusbar || {}));
     }
 );

@@ -475,5 +475,7 @@
   "VE.Views.ViewTab.tipFitPage": "התאמה לדף",
   "VE.Views.ViewTab.tipFitWidth": "התאמה לרוחב",
   "VE.Views.ViewTab.tipInterfaceTheme": "ערכת נושא של הממשק",
+  "VE.Controllers.Main.errorCopyDisabled": "לא ניתן להעתיק את התוכן של המסמך מסיבות אבטחה",
+  "VE.Views.PrintWithPreview.txtWaitingForPrinters": "מחכה למדפסות",
   "VE.Views.DocumentHolder.txtCannotOpenLink": "הפניה לקישור אינה קיימת. נא לתקן את הקישור או למחוק אותו."
 }

@@ -30,6 +30,7 @@
         <div id="slot-status-btn-display" class="el-edit" style="display: inline-block;"></div>
         <div class="separator short el-edit"></div>
         <button id="status-btn-multiple-pages" type="button" class="btn small btn-toolbar" aria-pressed="false" data-hint="0" data-hint-direction="top" data-hint-offset="small"><svg class="icon uni-scale"><use href="#btn-multiple-pages"></use></svg></button>
+        <button id="status-btn-focus" type="button" class="btn small btn-toolbar" aria-pressed="false" data-hint="0" data-hint-direction="top" data-hint-offset="small"><svg class="icon uni-scale"><use href="#btn-elx-sb-focus"></use></svg></button>
         <button id="btn-zoom-topage" type="button" class="btn small btn-toolbar" aria-pressed="false" data-hint="0" data-hint-direction="top" data-hint-offset="small"><svg class="icon uni-scale"><use href="#btn-ic-zoomtopage"></use></svg></button>
         <button id="btn-zoom-towidth" type="button" class="btn small btn-toolbar" aria-pressed="false" data-hint="0" data-hint-direction="top" data-hint-offset="small"><svg class="icon uni-scale"><use href="#btn-ic-zoomtowidth"></use></svg></button>
         <button id="btn-zoom-down" type="button" class="btn small btn-toolbar"><svg class="icon uni-scale"><use href="#btn-zoomdown"></use></svg></button>

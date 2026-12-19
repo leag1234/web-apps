@@ -45,5 +45,9 @@
   "SSE.ApplicationView.txtPrint": "Друкаванне",
   "SSE.ApplicationView.txtSearch": "Пошук",
   "SSE.ApplicationView.txtShare": "Падзяліцца",
+  "common.view.modals.txtTitleProtected": "Абаронены файл",
+  "SSE.ApplicationController.errorEditingDownloadas": "Падчас працы з дакументам адбылася памылка.<br>Выкарыстайце параметр \"Спампаваць як\", каб захаваць рэзервовую копію файла на цвёрды дыск камп’ютара.",
+  "SSE.ApplicationController.txtNo": "Не",
+  "SSE.ApplicationController.txtYes": "Так",
   "SSE.ApplicationController.txtCannotOpenLink": "Спасылка паказвае на ячэйку, якая не існуе. Выпраўце ці выдаліце спасылку."
 }

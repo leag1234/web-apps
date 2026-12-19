@@ -1,38 +1,106 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 if (window.Common === undefined) {
     window.Common = {};
 }
 
+    /**
+     * Reports user input in this frame through send(). The host page cannot see input inside a
+     * cross-origin frame, so without this an idle logout on the host (e.g. Nextcloud's auto_logout)
+     * fires while the user is working in the editor. Sends on the first input, then at most once
+     * per interval while input continues.
+     *
+     * @param {function()} send
+     * @param {function(): number} now clock in milliseconds
+     * @param {number} interval minimum milliseconds between two sends
+     */
+    Common.UserActivity = function(send, now, interval) {
+        // Same inputs as Nextcloud core's idle tracking; pointerdown also covers touch and pen
+        var events = ['pointerdown', 'keydown', 'beforeinput', 'wheel', 'mousemove'],
+            lastSent = null,
+            lastX = null,
+            lastY = null;
+
+        var mark = function() {
+            var t = now();
+            if (lastSent !== null && t - lastSent < interval) return;
+            lastSent = t;
+            send();
+        };
+
+        var onInput = function(e) {
+            // Script-generated events are not the user
+            if (e.isTrusted === false) return;
+            // Browsers fire mousemove under a still pointer when content moves beneath it,
+            // e.g. while a co-author edits; that is not the user either
+            if (e.type === 'mousemove') {
+                if (e.screenX === lastX && e.screenY === lastY) return;
+                lastX = e.screenX;
+                lastY = e.screenY;
+            }
+            mark();
+        };
+
+        return {
+            mark: mark,
+
+            // Call once per window: the editor's own, and any window it opens such as the presenter view
+            listen: function(target) {
+                for (var i = 0; i < events.length; i++) {
+                    target.addEventListener(events[i], onInput, {capture: true, passive: true});
+                }
+            }
+        };
+    };
+
     Common.Gateway = new(function() {
         var me = this,
-            $me = $(me);
+            $me = $(me),
+            userActivity = null;
 
         var commandMap = {
             'init': function(data) {
+                if (data && data.config && data.config.canReportUserActivity) {
+                    _startUserActivity();
+                }
                 $me.trigger('init', data);
             },
 
@@ -118,6 +186,22 @@ if (window.Common === undefined) {
 
             'setAssistantAvailable': function(data) {
                 $me.trigger('setassistantavailable', data);
+            },
+
+            'setSmartPickerAvailable': function(data) {
+                $me.trigger('setsmartpickeravailable', data);
+            },
+
+            'setSmartPickerProviders': function(data) {
+                $me.trigger('setsmartpickerproviders', data);
+            },
+
+            'insertAssistantResult': function(data) {
+                $me.trigger('insertassistantresult', data);
+            },
+
+            'setSmartPickerCancel': function() {
+                $me.trigger('setsmartpickercancel');
             },
 
             'setMailMergeRecipients': function(data) {
@@ -212,6 +296,14 @@ if (window.Common === undefined) {
                     handler.call(this, cmd.data);
                 }
             }
+        };
+
+        var _startUserActivity = function() {
+            if (userActivity) return;
+            userActivity = Common.UserActivity(function() {
+                _postMessage({ event: 'onUserActivity' });
+            }, Date.now, 10000);
+            userActivity.listen(window);
         };
 
         var fn = function(e) { _onMessage(e); };
@@ -452,8 +544,26 @@ if (window.Common === undefined) {
                 _postMessage({event: 'onSubmit'});
             },
 
-            requestSmartPicker: function(selectedText, source) {
-                _postMessage({event: 'onRequestSmartPicker', data: { selectedText: selectedText || '', source: source || 'smartpicker' }});
+            // providerId targets one Nextcloud picker provider directly, so the
+            // editor can present the provider list itself instead of showing
+            // the Nextcloud provider-selection modal.
+            requestSmartPicker: function(selectedText, source, providerId) {
+                _postMessage({event: 'onRequestSmartPicker', data: {
+                    selectedText: selectedText || '',
+                    source: source || 'smartpicker',
+                    providerId: providerId || ''
+                }});
+            },
+
+            // onUserActivity handler for editors nested in this frame (chart, OLE, merge), so their
+            // input reaches the host through this frame's throttle; undefined when the host did not ask
+            getUserActivityHandler: function() {
+                return userActivity ? userActivity.mark : undefined;
+            },
+
+            // Counts input in a same-origin window this editor opened (the presenter view) as activity
+            trackUserActivityIn: function(win) {
+                userActivity && userActivity.listen(win);
             },
 
             on: function(event, handler){

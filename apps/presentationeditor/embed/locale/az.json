@@ -40,5 +40,9 @@
   "PE.ApplicationView.txtPrint": "Çap",
   "PE.ApplicationView.txtSearch": "Axtar",
   "PE.ApplicationView.txtShare": "Paylaş",
+  "common.view.modals.txtOpenFile": "Faylı açmaq üçün parol daxil edin",
+  "PE.ApplicationController.errorToken": "Sənədin təhlükəsizlik nişanı düzgün formalaşmayıb.<br>Sənəd Server inzibatçısı ilə əlaqə saxlayın.",
+  "PE.ApplicationController.txtNo": "Xeyr",
+  "PE.ApplicationController.txtYes": "Bəli",
   "PE.ApplicationController.txtCannotOpenLink": "Keçid istinadı mövcud deyil. Zəhmət olmasa keçidi düzəldin və ya silin."
 }

@@ -2966,9 +2966,9 @@
   "PDFE.Views.Toolbar.textTabEdit": "Upravit",
   "PDFE.Views.Toolbar.textTabFile": "Soubor",
   "PDFE.Views.Toolbar.textTabHome": "Domů",
-  "PDFE.Views.Toolbar.textTabInsert": "Vložit",
+  "PDFE.Views.Toolbar.textTabInsert": "Vložení",
   "PDFE.Views.Toolbar.textTabRedact": "Redigovat",
-  "PDFE.Views.Toolbar.textTabView": "Zobrazit",
+  "PDFE.Views.Toolbar.textTabView": "Zobrazení",
   "PDFE.Views.Toolbar.textUnderline": "Podtržené",
   "PDFE.Views.Toolbar.tipAddComment": "Přidat komentář",
   "PDFE.Views.Toolbar.tipChangeCase": "Změna nastavení pravidel pro velká a malá písmena",
@@ -3074,5 +3074,7 @@
   "PDFE.Views.ViewTab.tipFitToWidth": "Přizpůsobit šířce",
   "PDFE.Views.ViewTab.tipHeadings": "Nadpisy",
   "PDFE.Views.ViewTab.tipInterfaceTheme": "Vzhled uživatelského rozhraní",
-  "PDFE.Views.ViewTab.tipRecognize": "Upravit text"
+  "PDFE.Views.ViewTab.tipRecognize": "Upravit text",
+  "PDFE.Controllers.Main.errorFileNotAssembled": "Tento soubor je otevřen ze záložní kopie na serveru a není uložený na úložišti.<br>Použijte volbu „Uložit jako…“ pro uložení na jednotku.",
+  "PDFE.Controllers.Main.errorForcedViewMode": "Tento soubor je otevřený v režimu zobrazení.<br>Soubor je uzamčený pro úpravy nebo vaše přístupová oprávnění neumožňují upravování."
 }

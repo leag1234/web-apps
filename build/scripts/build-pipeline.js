@@ -18,8 +18,10 @@
 //   THEME            default: euro-office
 //
 // Phase layout (wall-clock optimised):
+//   Sprites — before Phase 1:
+//     deploy-sprites    (writes sprites into apps/, which deploy-common copies)
 //   Phase 1 — all parallel:
-//     sprites.sh, deploy-common, deploy-html, deploy-reporter,
+//     deploy-common, deploy-html, deploy-reporter,
 //     deploy-embed, webpack ×6, mobile ×4
 //   Phase 2 — sequential after Phase 1:
 //     deploy-mobile     (copies mobile output from source tree to BUILD_ROOT)
@@ -65,6 +67,11 @@ const THEME = process.env.THEME || 'euro-office';
 // pipeline could silently emit a dev mobile bundle. Overridable: NODE_ENV=development.
 const NODE_ENV = process.env.NODE_ENV || 'production';
 
+// verify-deploy fails on bundles older than this, so a stale bundle left in
+// BUILD_ROOT by a failed build is never shipped. Floored to whole seconds for
+// filesystems with coarse mtime resolution.
+const BUILD_STARTED_AT_MS = String(Math.floor(Date.now() / 1000) * 1000);
+
 // Env passed to every child process
 const CHILD_ENV = {
     ...process.env,
@@ -73,6 +80,7 @@ const CHILD_ENV = {
     BUILD_NUMBER,
     THEME,
     NODE_ENV,
+    BUILD_STARTED_AT_MS,
     // Never inherit watch mode from the parent shell — a watching mobile child
     // (webpack.config.js: watch === WATCH==='1') never exits and hangs the pipeline.
     WATCH: '0',
@@ -104,8 +112,10 @@ function task(label, cmd, args = [], opts = {}) {
 
 // Spawns a task spec. Returns { promise, kill, label }.
 // promise resolves to { label, ms, code } where code=-1 means killed by phase abort.
+// Any other signal (e.g. the OOM killer's SIGKILL) is a failure.
 function runTask({ label, cmd, args, opts = {} }) {
     let child = null;
+    let killedByPhase = false;
     const promise = new Promise(resolve => {
         const start = Date.now();
         const paddedLabel = label.padEnd(PAD);
@@ -134,7 +144,7 @@ function runTask({ label, cmd, args, opts = {} }) {
 
         child.on('exit', (code, signal) => {
             const ms = Date.now() - start;
-            if (signal) {
+            if (signal && killedByPhase) {
                 process.stdout.write(`  ${DIM('○')} ${paddedLabel} ${DIM('killed ' + elapsed(ms))}\n`);
                 if (stderrBuf.length) process.stderr.write(stderrBuf.join(''));
                 resolve({ label, ms, code: -1 });
@@ -142,13 +152,18 @@ function runTask({ label, cmd, args, opts = {} }) {
                 process.stdout.write(`  ${GREEN('✓')} ${paddedLabel} ${DIM(elapsed(ms))}\n`);
                 resolve({ label, ms, code: 0 });
             } else {
-                process.stdout.write(`  ${RED('✗')} ${paddedLabel} ${RED('FAILED')} ${DIM(elapsed(ms))}\n`);
+                const reason = signal ? `FAILED (${signal})` : 'FAILED';
+                process.stdout.write(`  ${RED('✗')} ${paddedLabel} ${RED(reason)} ${DIM(elapsed(ms))}\n`);
                 if (stderrBuf.length) process.stderr.write(stderrBuf.join(''));
-                resolve({ label, ms, code });
+                resolve({ label, ms, code: code || 1 });
             }
         });
     });
-    return { promise, kill: () => child && child.kill('SIGTERM'), label };
+    const kill = () => {
+        killedByPhase = true;
+        if (child) child.kill('SIGTERM');
+    };
+    return { promise, kill, label };
 }
 
 // Word-wrap a list of labels into indented lines separated by ' · '.
@@ -237,10 +252,15 @@ async function main() {
         task('verify-replacements', node, ['scripts/verify-replacements.mjs']),
     ]);
 
+    // deploy-sprites writes formats@2.5x.svg and icons.svg into apps/, which
+    // deploy-common copies to BUILD_ROOT. In parallel, the copy raced the write.
+    const pSprites = await phase('Sprites', [
+        task('sprites', node, ['scripts/deploy-sprites.js']),
+    ]);
+
     // ---- phase 1: all independent work in parallel --------------------------
 
     const phase1Tasks = [
-        task('sprites',           node,   ['scripts/deploy-sprites.js']),
         task('deploy-common',     node,   ['scripts/deploy-common.js']),
         task('deploy-html',       node,   ['scripts/deploy-html.js']),
         task('deploy-reporter',   node,   ['scripts/deploy-reporter.js']),
@@ -252,10 +272,10 @@ async function main() {
         phase1Tasks.push(task(`webpack:${name}`, wp, ['--config', cfg]));
     }
 
-    // Mobile: npm install first (sequential), then 4 editors in parallel.
+    // Mobile: npm ci first (sequential), then 4 editors in parallel.
     // Run as a pre-phase so all 4 editor tasks appear individually in the summary.
     const install = await runTask(task('mobile:install', 'npm',
-        ['install', '--include=dev', '--production=false'],
+        ['ci', '--include=dev'],
         { cwd: FRAMEWORK7_DIR }
     )).promise;
     if (install.code !== 0) {
@@ -292,20 +312,23 @@ async function main() {
         task('inline-svgs', node, ['scripts/inline-svgs.js']),
     ]);
 
-    // ---- phase 5: output-side gates (Check B + Check C + Check D) -----------
+    // ---- phase 5: output-side gates (Check B + Check C + Check D + Check E) --
     // verify-bundles:        scans built bundles for surviving {{TOKEN}} literals.
     // verify-deploy:         asserts every required vendor/embed/main artifact exists.
     // verify-browser-target: asserts no hardcoded targets; consumers import browser-floor.mjs.
+    // verify-sprites:        asserts each *.html.deploy inlines the sprites its own modules
+    //                        reference; reads the sprites regenerated in the Sprites phase.
     // All are independent reads — safe to run in parallel.
     const p4 = await phase('Phase 5 — gates', [
         task('verify-bundles',        node, ['scripts/verify-bundles.mjs']),
         task('verify-deploy',         node, ['scripts/verify-deploy.mjs']),
         task('verify-browser-target', node, ['scripts/verify-browser-target.mjs']),
+        task('verify-sprites',        node, ['scripts/verify-sprites.mjs']),
     ]);
 
     // ---- summary -------------------------------------------------------------
 
-    const all = [...p0, install, ...p1, ...pMobile, ...p2, ...p3, ...p4];
+    const all = [...p0, ...pSprites, install, ...p1, ...pMobile, ...p2, ...p3, ...p4];
     const wallMs = Date.now() - wallStart;
 
     const longestLabel = Math.max(...all.map(r => r.label.length));
@@ -324,7 +347,11 @@ async function main() {
     ].join('\n'));
 }
 
-main().catch(err => {
-    process.stderr.write(RED(`\nFatal: ${err.message || err}\n`));
-    process.exit(1);
-});
+if (require.main === module) {
+    main().catch(err => {
+        process.stderr.write(RED(`\nFatal: ${err.message || err}\n`));
+        process.exit(1);
+    });
+}
+
+module.exports = { task, phase };

@@ -68,5 +68,7 @@
   "DE.ApplicationController.textOk": "OK",
   "DE.ApplicationController.txtNo": "Nej",
   "DE.ApplicationController.txtYes": "Ja",
+  "DE.ApplicationController.errorCopyDisabled": "För säkerhetsskäl kan inte innehållet i det här dokumentet kopieras.",
+  "DE.ApplicationController.textCancel": "Avbryt",
   "DE.ApplicationController.txtCannotOpenLink": "Länkreferensen finns inte. Korrigera länken eller ta bort den."
 }

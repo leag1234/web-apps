@@ -27,7 +27,7 @@ define([
     DE.Controllers.WordFormatting = Backbone.Controller.extend(_.extend({
         initialize: function () {
             var me = this;
-            this._preview = {timer: 0, endTimer: 0, active: false, name: null};
+            this._preview = {timer: 0, endTimer: 0, active: false, name: null, suppressHover: false};
             this.addListeners({
                 'Toolbar': {
                     'render:before': function (toolbar) { me.onToolbarRenderBefore(toolbar); },
@@ -425,15 +425,21 @@ define([
                 return ls.menuPicker.store.findWhere({id: id}) || (ls.fieldPicker.store && ls.fieldPicker.store.findWhere({id: id}));
             };
             ls.cmpEl.on('mouseenter', '.item', function (e) {
-                if (ls.isDisabled() || me._preview.suspended) return;
+                if (ls.isDisabled() || me._preview.suspended || me._preview.suppressHover) return;
                 var rec = recordOf(e.currentTarget);
                 rec && me.schedulePreview(rec.get('title'));
             });
             ls.cmpEl.on('mouseleave', '.item', function () { me.scheduleEndPreview(); });
-            ls.cmpEl.on('mouseleave', function () { me.scheduleEndPreview(); });
+            ls.cmpEl.on('mouseleave', function () {
+                me._preview.suppressHover = false;
+                me.scheduleEndPreview();
+            });
             // before the click applies the style for real
             ls.cmpEl.on('mousedown', function () { me.endPreview(); });
-            ls.openButton.menu.on('hide:before', function () { me.endPreview(); });
+            ls.openButton.menu.on('hide:before', function () {
+                me._preview.suppressHover = true;
+                me.endPreview();
+            });
             ls.on('contextmenu', function () { me.endPreview(); });
             // keyboard, wheel or a click anywhere end it too
             var stop = function () { me._preview.active && me.endPreview(); };

@@ -55,5 +55,6 @@
   "PE.ApplicationView.txtPrint": "Տպել",
   "PE.ApplicationView.txtSearch": "Գտնել",
   "PE.ApplicationView.txtShare": "Տարածել",
+  "PE.ApplicationController.errorCopyDisabled": "Անվտանգության նկատառումներից ելնելով, այս փաստաթղթի բովանդակությունը չի կարող պատճենվել։",
   "PE.ApplicationController.txtCannotOpenLink": "Հղման հղումը գոյություն չունի:Խնդրում ենք ուղղել հղումը կամ ջնջել այն։"
 }

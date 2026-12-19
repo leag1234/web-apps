@@ -3037,8 +3037,8 @@
   "PDFE.Views.Toolbar.textShapesSubstract": "Odejmować",
   "PDFE.Views.Toolbar.textShapesUnion": "Unia",
   "PDFE.Views.Toolbar.textTabCollaboration": "Współpraca",
-  "PDFE.Views.Toolbar.textTabEdit": "Edytuj",
-  "PDFE.Views.Toolbar.textTabInsert": "Wstawić",
+  "PDFE.Views.Toolbar.textTabEdit": "Edycja",
+  "PDFE.Views.Toolbar.textTabInsert": "Wstawianie",
   "PDFE.Views.Toolbar.textTabRedact": "Redaguj",
   "PDFE.Views.Toolbar.tipDownloadForm": "Pobierz plik w formacie PDF do wypełnienia",
   "PDFE.Views.Toolbar.tipEditMode": "Dodaj lub edytuj tekst, kształty, obrazy itp.",
@@ -3080,5 +3080,10 @@
   "PDFE.Views.ViewTab.textLine": "Linia",
   "PDFE.Views.ViewTab.textTabStyle": "Styl zakładki",
   "PDFE.Views.ViewTab.tipEditMode": "Dodaj lub edytuj tekst, kształty, obrazy itp.",
-  "PDFE.Views.ViewTab.tipRecognize": "Edytuj tekst"
+  "PDFE.Views.ViewTab.tipRecognize": "Edytuj tekst",
+  "PDFE.Views.Toolbar.tipCommentPrev": "Do poprzedniego komentarza",
+  "PDFE.Views.Toolbar.txtCommentNext": "Następny komentarz",
+  "PDFE.Views.Toolbar.txtCommentPrev": "Poprzedni komentarz",
+  "Common.Views.MacrosDialog.tipMacrosDelete": "Usuń makra",
+  "PDFE.Views.Toolbar.tipCommentNext": "Do następnego komentarza"
 }

@@ -51,5 +51,7 @@
   "SSE.ApplicationView.txtPrint": "Natisni",
   "SSE.ApplicationView.txtSearch": "Najdi",
   "SSE.ApplicationView.txtShare": "Deli",
+  "SSE.ApplicationController.txtNo": "Ne",
+  "SSE.ApplicationController.txtYes": "Da",
   "SSE.ApplicationController.txtCannotOpenLink": "The link reference does not exist. Please correct the link or delete it."
 }
