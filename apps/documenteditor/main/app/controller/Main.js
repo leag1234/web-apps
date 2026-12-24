@@ -47,6 +47,8 @@
  */
 
 define([
+    'common/main/lib/util/ProblemReport',
+    'common/main/lib/view/EditingErrorDialog',
     'core',
     'irregularstack',
     'documenteditor/main/app/util/WordShortcutMap',
@@ -66,7 +68,7 @@ define([
     'common/main/lib/view/OpenDialog',
     'common/main/lib/view/UserNameDialog',
     'common/main/lib/component/RadioBox',
-], function () {
+], function (ProblemReport, EditingErrorDialog) {
     'use strict';
 
     DE.Controllers.Main = Backbone.Controller.extend(_.extend((function() {
@@ -133,6 +135,13 @@ define([
                     "on page ": this.txtOnPage + " ",
                     "Header": this.txtHeader,
                     "Footer": this.txtFooter,
+                    "Page Break": this.txtPageBreakMark,
+                    "Column Break": this.txtColumnBreakMark,
+                    "End of Section": this.txtSectionEndMark,
+                    "Section Break (Continuous)": this.txtSectionBreakContinuousMark,
+                    "Section Break (Next Page)": this.txtSectionBreakNextPageMark,
+                    "Section Break (Even Page)": this.txtSectionBreakEvenPageMark,
+                    "Section Break (Odd Page)": this.txtSectionBreakOddPageMark,
                     " -Section ": " " + this.txtSection + " ",
                     "First Page ": this.txtFirstPage + " ",
                     "Even Page ": this.txtEvenPage + " ",
@@ -1749,6 +1758,7 @@ define([
                 this.appOptions.canQuickPrint = this.appOptions.canPrint && !Common.Utils.isMac && this.appOptions.isDesktopApp;
                 this.appOptions.canRename      = this.editorConfig.canRename;
                 this.appOptions.buildVersion   = params.asc_getBuildVersion();
+                this.appOptions.buildNumber    = params.asc_getBuildNumber();
                 this.appOptions.canForcesave   = this.appOptions.isEdit && !this.appOptions.isOffline && (typeof (this.editorConfig.customization) == 'object' && !!this.editorConfig.customization.forcesave);
                 this.appOptions.forcesave      = this.appOptions.canForcesave;
                 this.appOptions.canEditComments= this.appOptions.isOffline || !this.permissions.editCommentAuthorOnly;
@@ -2481,6 +2491,51 @@ define([
                         }
                         this.onEditComplete();
                     }, this);
+                }
+
+                if (id == Asc.c_oAscError.ID.EditingError) {
+                    var report = ProblemReport.build({
+                        version: this.appOptions.buildVersion,
+                        build: this.appOptions.buildNumber,
+                        os: ProblemReport.os(),
+                        editor: 'word',
+                        errorId: id,
+                        errorLevel: level,
+                        message: errData && errData.message,
+                        stack: errData && errData.stack
+                    });
+
+                    if (this.appOptions.isDesktopApp && window.eoDesktop && window.eoDesktop.saveErrorReport) {
+                        window.eoDesktop.saveErrorReport(report);
+                    }
+
+                    (new EditingErrorDialog({
+                        report: report,
+                        strings: {
+                            title: this.errorProblemDialogTitle,
+                            text: this.errorProblemDialogText,
+                            text2: this.errorProblemDialogText2,
+                            save: this.errorProblemDialogSaveCopy,
+                            close: this.errorProblemDialogClose,
+                            details: this.errorProblemDialogShowDetails,
+                            copy: this.errorProblemDialogCopyDetails,
+                            report: this.errorProblemDialogReportProblem
+                        },
+                        onSave: _.bind(function() {
+                            Common.UI.Menu.Manager.hideAll();
+                            if (this.appOptions.isDesktopApp && this.appOptions.isOffline) {
+                                this.api.asc_DownloadAs();
+                            } else if (this.appOptions.canDownload) {
+                                this._isDocReady ? this.getApplication().getController('LeftMenu').leftMenu.showMenu('file:saveas') : (this._needToSaveAsFile = true);
+                            } else {
+                                this.api.asc_DownloadOrigin();
+                            }
+                        }, this),
+                        onClose: config.callback
+                    })).show();
+
+                    Common.component.Analytics.trackEvent('Internal Error', id.toString());
+                    return;
                 }
 
                 if (!Common.Utils.ModalWindow.isVisible() || $('.asc-window.modal.alert[data-value="' + id + '"]').length<1)

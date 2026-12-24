@@ -37,3 +37,21 @@ test("Top 10 AutoFilter uses the Excel labels 上位 / 下位", () => {
   assert.equal(data["SSE.Views.Top10FilterDialog.txtTop"], "上位");
   assert.equal(data["SSE.Views.Top10FilterDialog.txtBottom"], "下位");
 });
+
+test("spreadsheet Margins dialog: Center on page reads ページ中央 / 水平 / 垂直 as in Excel (#149, #202)", () => {
+  const data = JSON.parse(readFileSync("apps/spreadsheeteditor/main/locale/ja.json", "utf8"));
+  assert.equal(data["SSE.Views.PageMarginsDialog.textCenter"], "ページ中央");
+  assert.equal(data["SSE.Views.PageMarginsDialog.textHor"], "水平");
+  assert.equal(data["SSE.Views.PageMarginsDialog.textVert"], "垂直");
+});
+
+test("print panel: the Pages and Copies labels never wrap (CJK labels wrapped one character per line, #135, #202)", () => {
+  for (const app of ["documenteditor", "pdfeditor", "presentationeditor", "visioeditor"]) {
+    const src = readFileSync(`apps/${app}/main/app/view/FileMenuPanels.js`, "utf8");
+    for (const key of ["txtPages", "txtCopies"]) {
+      const cell = src.match(new RegExp(`<td[^>]*><%= scope\\.${key} %>:</td>`));
+      assert.ok(cell, `${app}: ${key} label cell found`);
+      assert.match(cell[0], /white-space: nowrap/, `${app}: ${key} label cell must not wrap`);
+    }
+  }
+});

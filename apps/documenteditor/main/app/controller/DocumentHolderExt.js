@@ -2078,6 +2078,13 @@ define(['documenteditor/main/app/util/WordShortcutMap'], function (WordShortcutM
 
         dh.advancedParagraphClick = function(item, e, eOpt){
             var win, me = this;
+            // "Paragraph..." on text opens the same Word dialog as the Paragraph group launcher of the ribbon.
+            // Text in charts and SmartArt keeps the advanced settings (it has its own margins and options).
+            if (me.api && !(item && (item.isChart === true || item.isSmartArtInternal === true))) {
+                var fmt = me.getApplication && me.getApplication().getController('WordFormatting');
+                if (fmt && fmt.openParagraphDialog && fmt.openParagraphDialog())
+                    return;
+            }
             if (me.api){
                 var selectedElements = me.api.getSelectedElements();
                 if (selectedElements && _.isArray(selectedElements)){

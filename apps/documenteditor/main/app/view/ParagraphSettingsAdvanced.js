@@ -46,9 +46,11 @@
 
 define([
     'text!documenteditor/main/app/template/ParagraphSettingsAdvanced.template',
+    'documenteditor/main/app/utils/LineSpacing',
+    'documenteditor/main/app/utils/ParagraphCharacterUnits',
     'common/main/lib/component/TableStyler',
-    'common/main/lib/view/AdvancedSettingsWindow',
-], function (contentTemplate) {
+    'common/main/lib/view/AdvancedSettingsWindow'
+], function (contentTemplate, LineSpacingUtils, ParagraphCharacterUnits) {
     'use strict';
 
     DE.Views.ParagraphSettingsAdvanced = Common.Views.AdvancedSettingsWindow.extend(_.extend({
@@ -99,13 +101,20 @@ define([
             this.isChart = this.options.isChart;
             this.isSmartArtInternal = this.options.isSmartArtInternal;
 
-            this.CurLineRuleIdx = this._originalProps.get_Spacing().get_LineRule();
+            this.CurLineRuleIdx = LineSpacingUtils.getId(
+                this._originalProps.get_Spacing().get_LineRule(),
+                this._originalProps.get_Spacing().get_Line(),
+                c_paragraphLinerule
+            );
 
-            this._arrLineRule = [
-                {displayValue: this.textAtLeast,defaultValue: 5, value: c_paragraphLinerule.LINERULE_LEAST, minValue: 0.03,   step: 0.01, defaultUnit: 'cm'},
-                {displayValue: this.textAuto,   defaultValue: 1, value: c_paragraphLinerule.LINERULE_AUTO, minValue: 0.5,    step: 0.01, defaultUnit: ''},
-                {displayValue: this.textExact,  defaultValue: 5, value: c_paragraphLinerule.LINERULE_EXACT, minValue: 0.03,   step: 0.01, defaultUnit: 'cm'}
-            ];
+            this._arrLineRule = LineSpacingUtils.createItems({
+                single: this.textSingle,
+                oneHalf: this.textOneHalf,
+                double: this.textDouble,
+                atLeast: this.textAtLeast,
+                exactly: this.textExact,
+                multiple: this.textAuto
+            }, c_paragraphLinerule);
 
             this._arrSpecial = [
                 {displayValue: this.textNoneSpecial, value: c_paragraphSpecial.NONE_SPECIAL, defaultValue: 0},
@@ -129,7 +138,9 @@ define([
             this._arrTabAlign = [
                 { value: Asc.c_oAscTabType.Left, displayValue: this.textTabLeft },
                 { value: Asc.c_oAscTabType.Center, displayValue: this.textTabCenter },
-                { value: Asc.c_oAscTabType.Right, displayValue: this.textTabRight }
+                { value: Asc.c_oAscTabType.Right, displayValue: this.textTabRight },
+                { value: Asc.c_oAscTabType.Decimal, displayValue: this.textTabDecimal },
+                { value: Asc.c_oAscTabType.Bar, displayValue: this.textTabBar }
             ];
             this._arrKeyTabAlign = [];
             this._arrTabAlign.forEach(function(item) {
@@ -170,7 +181,7 @@ define([
                 if (this._changedProps) {
                     if (this._changedProps.get_Ind()===null || this._changedProps.get_Ind()===undefined)
                         this._changedProps.put_Ind(new Asc.asc_CParagraphInd());
-                    this._changedProps.get_Ind().put_Left(Common.Utils.Metric.fnRecalcToMM(field.getNumberValue()));
+                    this._putIndentValue(this._changedProps.get_Ind(), 'Left', field);
                 }
             }, this));
             this.spinners.push(this.numIndentsLeft);
@@ -189,7 +200,7 @@ define([
                 if (this._changedProps) {
                     if (this._changedProps.get_Ind()===null || this._changedProps.get_Ind()===undefined)
                         this._changedProps.put_Ind(new Asc.asc_CParagraphInd());
-                    this._changedProps.get_Ind().put_Right(Common.Utils.Metric.fnRecalcToMM(field.getNumberValue()));
+                    this._putIndentValue(this._changedProps.get_Ind(), 'Right', field);
                 }
             }, this));
             this.spinners.push(this.numIndentsRight);
@@ -203,6 +214,7 @@ define([
                 width: 85,
                 value: '',
                 defaultUnit : "cm",
+                preserveTypedUnit : true,
                 maxValue: 55.88,
                 minValue: 0,
                 allowAuto   : true,
@@ -214,8 +226,7 @@ define([
                     var properties = (this._originalProps) ? this._originalProps : new Asc.asc_CParagraphProperty();
                     this.Spacing = properties.get_Spacing();
                 }
-                var value = field.getNumberValue();
-                this.Spacing.put_Before(value<0 ? -1 : Common.Utils.Metric.fnRecalcToMM(value));
+                this._putSpacingValue(this.Spacing, 'Before', field);
             }, this));
             this.spinners.push(this.numSpacingBefore);
 
@@ -225,6 +236,7 @@ define([
                 width: 85,
                 value: '',
                 defaultUnit : "cm",
+                preserveTypedUnit : true,
                 maxValue: 55.88,
                 minValue: 0,
                 allowAuto   : true,
@@ -235,8 +247,7 @@ define([
                     var properties = (this._originalProps) ? this._originalProps : new Asc.asc_CParagraphProperty();
                     this.Spacing = properties.get_Spacing();
                 }
-                var value = field.getNumberValue();
-                this.Spacing.put_After(value<0 ? -1 : Common.Utils.Metric.fnRecalcToMM(value));
+                this._putSpacingValue(this.Spacing, 'After', field);
             }, this));
             this.spinners.push(this.numSpacingAfter);
 
@@ -291,6 +302,7 @@ define([
                 step: .1,
                 width: 85,
                 defaultUnit : "cm",
+                preserveTypedUnit : true,
                 defaultValue : 0,
                 value: '0 cm',
                 maxValue: 55.87,
@@ -503,6 +515,7 @@ define([
                 step: .01,
                 width: 90,
                 defaultUnit : "cm",
+                preserveTypedUnit : true,
                 defaultValue : 0,
                 value: '0 cm',
                 maxValue: 55.87,
@@ -525,6 +538,7 @@ define([
                 step: .01,
                 width: 90,
                 defaultUnit : "cm",
+                preserveTypedUnit : true,
                 defaultValue : 0,
                 value: '0 cm',
                 maxValue: 55.87,
@@ -867,29 +881,143 @@ define([
             return { paragraphProps: this._changedProps, borderProps: {borderSize: this.BorderSize, borderColor: this.btnBorderColor.isAutoColor() ? 'auto' : this.btnBorderColor.color} };
         },
 
+        _applyCharacterUnits: function(props) {
+            this._useCharacterUnits = ParagraphCharacterUnits.isEastAsianLocale(Common.Locale.getCurrentLanguage());
+            this._charUnitSize = (props.get_Ind() && props.get_Ind().get_CharUnit()) || 0;
+            this._lineUnitSize = (props.get_Spacing() && props.get_Spacing().get_LineUnit()) || 0;
+
+            if (!this._useCharacterUnits || !this._charUnitSize || !this._lineUnitSize)
+                return;
+
+            this.numIndentsLeft.setCustomUnit(this.textCharacterUnit, this._charUnitSize, -1000, 1000);
+            this.numIndentsRight.setCustomUnit(this.textCharacterUnit, this._charUnitSize, -1000, 1000);
+            this.numSpecialBy.setCustomUnit(this.textCharacterUnit, this._charUnitSize, 0, 1000);
+            this.numSpacingBefore.setCustomUnit(this.textLineUnit, this._lineUnitSize, 0, 1000);
+            this.numSpacingAfter.setCustomUnit(this.textLineUnit, this._lineUnitSize, 0, 1000);
+
+            this.numIndentsLeft.setStep(0.5);
+            this.numIndentsRight.setStep(0.5);
+            this.numSpecialBy.setStep(0.5);
+            this.numSpacingBefore.setStep(0.5);
+            this.numSpacingAfter.setStep(0.5);
+        },
+
+        _getIndentDisplayValue: function(ind, side, length) {
+            if (!this._useCharacterUnits || !this._charUnitSize)
+                return (length !== null && length !== undefined) ? Common.Utils.Metric.fnRecalcFromMM(length) : '';
+
+            var chars = ind ? ind['get_' + side + 'Chars']() : null;
+            if (chars !== null && chars !== undefined)
+                return ParagraphCharacterUnits.fromMM(chars / 100 * this._charUnitSize, this._charUnitSize);
+            return (length !== null && length !== undefined) ? ParagraphCharacterUnits.fromMM(length, this._charUnitSize) : '';
+        },
+
+        _getSpacingDisplayValue: function(spacing, side) {
+            var value = spacing ? spacing['get_' + side]() : null;
+            if (!this._useCharacterUnits || !this._lineUnitSize)
+                return (value !== null && value !== undefined) ? (value < 0 ? value : Common.Utils.Metric.fnRecalcFromMM(value)) : '';
+
+            var lines = spacing ? spacing['get_' + side + 'Lines']() : null;
+            if (lines !== null && lines !== undefined)
+                return ParagraphCharacterUnits.fromMM(lines / 100 * this._lineUnitSize, this._lineUnitSize);
+            return (value !== null && value !== undefined) ? ParagraphCharacterUnits.fromMM(value, this._lineUnitSize) : '';
+        },
+
+        _getFirstLineDisplayValue: function(ind) {
+            if (!this._useCharacterUnits || !this._charUnitSize)
+                return this.FirstLine !== null ? Math.abs(Common.Utils.Metric.fnRecalcFromMM(this.FirstLine)) : '';
+
+            var firstChars = ind ? ind.get_FirstLineChars() : null;
+            var hangingChars = ind ? ind.get_HangingChars() : null;
+            if (firstChars !== null && firstChars !== undefined)
+                return ParagraphCharacterUnits.fromMM(firstChars / 100 * this._charUnitSize, this._charUnitSize);
+            if (hangingChars !== null && hangingChars !== undefined)
+                return ParagraphCharacterUnits.fromMM(hangingChars / 100 * this._charUnitSize, this._charUnitSize);
+            return this.FirstLine !== null ? ParagraphCharacterUnits.fromMM(Math.abs(this.FirstLine), this._charUnitSize) : '';
+        },
+
+        _getSpecialValue: function(ind) {
+            if (ind && ind.get_FirstLineChars() > 0)
+                return c_paragraphSpecial.FIRST_LINE;
+            if (ind && ind.get_HangingChars() > 0)
+                return c_paragraphSpecial.HANGING;
+            if (!ind)
+                return c_paragraphSpecial.NONE_SPECIAL;
+            if (!this._useCharacterUnits || !this._charUnitSize)
+                return (ind.get_FirstLine() === 0) ? c_paragraphSpecial.NONE_SPECIAL : ((ind.get_FirstLine() > 0) ? c_paragraphSpecial.FIRST_LINE : c_paragraphSpecial.HANGING);
+            return (this.FirstLine === 0 || this.FirstLine === null || this.FirstLine === undefined) ? c_paragraphSpecial.NONE_SPECIAL : ((this.FirstLine > 0) ? c_paragraphSpecial.FIRST_LINE : c_paragraphSpecial.HANGING);
+        },
+
+        _putIndentValue: function(ind, side, field) {
+            var value = field.getNumberValue();
+            if (this._useCharacterUnits && field.getUnitValue() === this.textCharacterUnit) {
+                ind['put_' + side + 'Chars'](Math.round(value * 100));
+                ind['put_' + side](undefined);
+            } else {
+                ind['put_' + side](field.getNumberValueInMM());
+                ind['put_' + side + 'Chars'](undefined);
+            }
+        },
+
+        _putSpacingValue: function(spacing, side, field) {
+            var value = field.getNumberValue();
+            if (this._useCharacterUnits && field.getUnitValue() === this.textLineUnit) {
+                spacing['put_' + side + 'Lines'](Math.round(value * 100));
+                spacing['put_' + side](undefined);
+            } else {
+                spacing['put_' + side](value < 0 ? -1 : field.getNumberValueInMM());
+                spacing['put_' + side + 'Lines'](undefined);
+            }
+        },
+
+        _putFirstLineValue: function(ind, field) {
+            var value = field.getNumberValue();
+            if (this._useCharacterUnits && field.getUnitValue() === this.textCharacterUnit) {
+                var chars = Math.round(value * 100);
+                ind.put_FirstLine(undefined);
+                if (this.CurSpecial === c_paragraphSpecial.HANGING) {
+                    ind.put_HangingChars(chars);
+                    ind.put_FirstLineChars(undefined);
+                } else {
+                    ind.put_FirstLineChars(chars);
+                    ind.put_HangingChars(undefined);
+                }
+            } else {
+                value = field.getNumberValueInMM();
+                if (this.CurSpecial === c_paragraphSpecial.HANGING)
+                    value = -value;
+                ind.put_FirstLine(value);
+                ind.put_FirstLineChars(undefined);
+                ind.put_HangingChars(undefined);
+            }
+        },
+
         _setDefaults: function(props) {
             if (props ){
                 this._originalProps = new Asc.asc_CParagraphProperty(props);
+                this._applyCharacterUnits(props);
 
                 this.hideTextOnlySettings(this.isChart || this.isSmartArtInternal);
 
-                this.FirstLine = (props.get_Ind() !== null) ? props.get_Ind().get_FirstLine() : null;
-                this.LeftIndent = (props.get_Ind() !== null) ? props.get_Ind().get_Left() : null;
+                var ind = props.get_Ind();
+                this.FirstLine = (ind !== null) ? ind.get_FirstLine() : null;
+                this.LeftIndent = (ind !== null) ? ind.get_Left() : null;
                 if (this.FirstLine<0 && this.LeftIndent !== null)
                     this.LeftIndent = this.LeftIndent + this.FirstLine;
-                this.numIndentsLeft.setValue(this.LeftIndent!==null ? Common.Utils.Metric.fnRecalcFromMM(this.LeftIndent) : '', true);
-                this.numIndentsRight.setValue((props.get_Ind() !== null && props.get_Ind().get_Right() !== null) ? Common.Utils.Metric.fnRecalcFromMM(props.get_Ind().get_Right()) : '', true);
+                this.numIndentsLeft.setValue(this._getIndentDisplayValue(ind, 'Left', this.LeftIndent), true);
+                this.numIndentsRight.setValue(this._getIndentDisplayValue(ind, 'Right', ind ? ind.get_Right() : null), true);
 
-                var value = props.get_Spacing() ? props.get_Spacing().get_Before() : null;
-                this.numSpacingBefore.setValue((value !== null) ? (value<0 ? value : Common.Utils.Metric.fnRecalcFromMM(value)) : '', true);
-                value = props.get_Spacing() ? props.get_Spacing().get_After() : null;
-                this.numSpacingAfter.setValue((value !== null) ? (value<0 ? value : Common.Utils.Metric.fnRecalcFromMM(value)) : '', true);
+                var spacing = props.get_Spacing();
+                this.numSpacingBefore.setValue(this._getSpacingDisplayValue(spacing, 'Before'), true);
+                this.numSpacingAfter.setValue(this._getSpacingDisplayValue(spacing, 'After'), true);
 
                 var linerule = props.get_Spacing().get_LineRule();
-                this.cmbLineRule.setValue((linerule !== null) ? linerule : '');
+                var line = props.get_Spacing().get_Line();
+                var lineSpacingId = LineSpacingUtils.getId(linerule, line, c_paragraphLinerule);
+                this.cmbLineRule.setValue((lineSpacingId !== null) ? lineSpacingId : '');
 
                 if(props.get_Spacing() !== null && props.get_Spacing().get_Line() !== null) {
-                    this.numLineHeight.setValue((linerule==c_paragraphLinerule.LINERULE_AUTO) ? props.get_Spacing().get_Line() : Common.Utils.Metric.fnRecalcFromMM(props.get_Spacing().get_Line()), true);
+                    this.numLineHeight.setValue((linerule==c_paragraphLinerule.LINERULE_AUTO) ? line : Common.Utils.Metric.fnRecalcFromMM(line), true);
                 } else {
                     this.numLineHeight.setValue('', true);
                 }
@@ -897,12 +1025,12 @@ define([
                 this.chAddInterval.setValue((props.get_ContextualSpacing() !== null && props.get_ContextualSpacing() !== undefined) ? props.get_ContextualSpacing() : 'indeterminate', true);
 
                 if(this.CurSpecial === undefined) {
-                    this.CurSpecial = (props.get_Ind().get_FirstLine() === 0) ? c_paragraphSpecial.NONE_SPECIAL : ((props.get_Ind().get_FirstLine() > 0) ? c_paragraphSpecial.FIRST_LINE : c_paragraphSpecial.HANGING);
+                    this.CurSpecial = this._getSpecialValue(ind);
                 }
                 this.cmbSpecial.setValue(this.CurSpecial);
-                this.numSpecialBy.setValue(this.FirstLine!== null ? Math.abs(Common.Utils.Metric.fnRecalcFromMM(this.FirstLine)) : '', true);
+                this.numSpecialBy.setValue(this._getFirstLineDisplayValue(ind), true);
 
-                value = props.asc_getRtlDirection();
+                var value = props.asc_getRtlDirection();
                 if (value !== undefined) {
                     this.rbDirRtl.setValue(value, true);
                     this.rbDirLtr.setValue(!value, true);
@@ -1011,6 +1139,8 @@ define([
             if (this.spinners) {
                 for (var i=0; i<this.spinners.length; i++) {
                     var spinner = this.spinners[i];
+                    if (this._useCharacterUnits && (spinner.el.id == 'paragraphadv-spin-indent-left' || spinner.el.id == 'paragraphadv-spin-indent-right' || spinner.el.id == 'paragraphadv-spin-special-by' || spinner.el.id == 'paragraphadv-spin-spacing-before' || spinner.el.id == 'paragraphadv-spin-spacing-after'))
+                        continue;
                     spinner.setDefaultUnit(Common.Utils.Metric.getCurrentMetricName());
                     if (spinner.el.id == 'paragraphadv-spin-spacing' || spinner.el.id == 'paragraphadv-spin-position' || spinner.el.id == 'paragraphadv-spin-spacing-before' || spinner.el.id == 'paragraphadv-spin-spacing-after')
                         spinner.setStep(Common.Utils.Metric.getCurrentMetric()==Common.Utils.Metric.c_MetricUnits.pt ? 1 : 0.01);
@@ -1018,11 +1148,12 @@ define([
                         spinner.setStep(Common.Utils.Metric.getCurrentMetric()==Common.Utils.Metric.c_MetricUnits.pt ? 1 : 0.1);
                 }
             }
-            this._arrLineRule[2].defaultUnit =  this._arrLineRule[0].defaultUnit = Common.Utils.Metric.getCurrentMetricName();
-            this._arrLineRule[2].minValue =  this._arrLineRule[0].minValue = parseFloat(Common.Utils.Metric.fnRecalcFromMM(0.3).toFixed(2));
-            this._arrLineRule[2].step =  this._arrLineRule[0].step = (Common.Utils.Metric.getCurrentMetric()==Common.Utils.Metric.c_MetricUnits.pt) ? 1 : 0.01;
+            var metricMinValue = parseFloat(Common.Utils.Metric.fnRecalcFromMM(0.3).toFixed(2));
+            var metricStep = (Common.Utils.Metric.getCurrentMetric()==Common.Utils.Metric.c_MetricUnits.pt) ? 1 : 0.01;
+            LineSpacingUtils.applyMetric(this._arrLineRule, Common.Utils.Metric.getCurrentMetricName(), metricMinValue, metricStep);
             if (this.CurLineRuleIdx !== null) {
-                var rec = this._arrLineRule[this.CurLineRuleIdx !== -1 ? this.CurLineRuleIdx : 0];
+                var rec = LineSpacingUtils.getItem(this._arrLineRule, this.CurLineRuleIdx !== -1 ? this.CurLineRuleIdx : LineSpacingUtils.MULTIPLE);
+                if (!rec) rec = LineSpacingUtils.getItem(this._arrLineRule, LineSpacingUtils.MULTIPLE);
                 this.numLineHeight.setDefaultUnit(rec.defaultUnit);
                 this.numLineHeight.setStep(rec.step);
             }
@@ -1439,19 +1570,16 @@ define([
                 var properties = (this._originalProps) ? this._originalProps : new Asc.asc_CParagraphProperty();
                 this.Spacing = properties.get_Spacing();
             }
-            this.Spacing.put_LineRule(record.value);
-            if ( this.CurLineRuleIdx !== this.Spacing.get_LineRule() ) {
-                this.numLineHeight.setDefaultUnit(this._arrLineRule[record.value].defaultUnit);
-                this.numLineHeight.setMinValue(this._arrLineRule[record.value].minValue);
-                this.numLineHeight.setStep(this._arrLineRule[record.value].step);
-                var value = this.numLineHeight.getNumberValue();
-                if (this.Spacing.get_LineRule() === c_paragraphLinerule.LINERULE_AUTO) {
-                    this.numLineHeight.setValue(this._arrLineRule[record.value].defaultValue);
-                } else if (this.CurLineRuleIdx === c_paragraphLinerule.LINERULE_AUTO) {
-                    this.numLineHeight.setValue(Common.Utils.Metric.fnRecalcFromMM(this._arrLineRule[record.value].defaultValue));
-                } else {
-                    this.numLineHeight.setValue(value);
-                }
+            this.Spacing.put_LineRule(record.lineRule);
+            if ( this.CurLineRuleIdx !== record.value ) {
+                var prevItem = LineSpacingUtils.getItem(this._arrLineRule, this.CurLineRuleIdx);
+                this.numLineHeight.setDefaultUnit(record.defaultUnit);
+                this.numLineHeight.setMinValue(record.minValue);
+                this.numLineHeight.setStep(record.step);
+                this.numLineHeight.setValue(LineSpacingUtils.fieldValueOnRuleChange(
+                    prevItem, record, this.numLineHeight.getNumberValue(),
+                    Common.Utils.Metric.fnRecalcFromMM, c_paragraphLinerule
+                ));
                 this.CurLineRuleIdx = record.value;
             }
         },
@@ -1463,7 +1591,22 @@ define([
                 var properties = (this._originalProps) ? this._originalProps : new Asc.asc_CParagraphProperty();
                 this.Spacing = properties.get_Spacing();
             }
-            this.Spacing.put_Line((this.cmbLineRule.getValue()==c_paragraphLinerule.LINERULE_AUTO) ? field.getNumberValue() : Common.Utils.Metric.fnRecalcToMM(field.getNumberValue()));
+            var selectedId = this.cmbLineRule.getValue();
+            var value = field.getNumberValue();
+            var selectedItem = LineSpacingUtils.getItem(this._arrLineRule, selectedId);
+            if (selectedItem && selectedItem.lineRule === c_paragraphLinerule.LINERULE_AUTO) {
+                if (LineSpacingUtils.isPresetLine(selectedId, value)) {
+                    this.Spacing.put_Line(value);
+                } else {
+                    var multiple = LineSpacingUtils.getItem(this._arrLineRule, LineSpacingUtils.MULTIPLE);
+                    this.cmbLineRule.setValue(multiple.value);
+                    this.Spacing.put_LineRule(multiple.lineRule);
+                    this.Spacing.put_Line(value);
+                    this.CurLineRuleIdx = multiple.value;
+                }
+            } else {
+                this.Spacing.put_Line(Common.Utils.Metric.fnRecalcToMM(value));
+            }
         },
 
         onSpecialSelect: function(combo, record) {
@@ -1474,15 +1617,10 @@ define([
             if (this._changedProps) {
                 if (this._changedProps.get_Ind()===null || this._changedProps.get_Ind()===undefined)
                     this._changedProps.put_Ind(new Asc.asc_CParagraphInd());
-                var value = Common.Utils.Metric.fnRecalcToMM(this.numSpecialBy.getNumberValue());
-                if (value === 0) {
-                    this.numSpecialBy.setValue(Common.Utils.Metric.fnRecalcFromMM(this._arrSpecial[record.value].defaultValue), true);
-                    value = this._arrSpecial[record.value].defaultValue;
+                if (this.numSpecialBy.getNumberValue() === 0) {
+                    this.numSpecialBy.setValue(this._useCharacterUnits ? 1 : Common.Utils.Metric.fnRecalcFromMM(this._arrSpecial[record.value].defaultValue), true);
                 }
-                if (this.CurSpecial === c_paragraphSpecial.HANGING) {
-                    value = -value;
-                }
-                this._changedProps.get_Ind().put_FirstLine(value);
+                this._putFirstLineValue(this._changedProps.get_Ind(), this.numSpecialBy);
             }
         },
 
@@ -1490,17 +1628,15 @@ define([
             if (this._changedProps) {
                 if (this._changedProps.get_Ind()===null || this._changedProps.get_Ind()===undefined)
                     this._changedProps.put_Ind(new Asc.asc_CParagraphInd());
-                var value = Common.Utils.Metric.fnRecalcToMM(field.getNumberValue());
+                var value = field.getNumberValue();
                 if (this.CurSpecial === c_paragraphSpecial.NONE_SPECIAL && value > 0 )  {
                     this.CurSpecial = c_paragraphSpecial.FIRST_LINE;
                     this.cmbSpecial.setValue(c_paragraphSpecial.FIRST_LINE);
                 } else if (value === 0) {
                     this.CurSpecial = c_paragraphSpecial.NONE_SPECIAL;
                     this.cmbSpecial.setValue(c_paragraphSpecial.NONE_SPECIAL);
-                } else if (this.CurSpecial === c_paragraphSpecial.HANGING) {
-                    value = -value;
                 }
-                this._changedProps.get_Ind().put_FirstLine(value);
+                this._putFirstLineValue(this._changedProps.get_Ind(), field);
             }
         },
 
@@ -1525,6 +1661,8 @@ define([
         },
 
         textTitle:      'Paragraph - Advanced Settings',
+        textCharacterUnit: 'ch',
+        textLineUnit: 'li',
         strIndentsLeftText:     'Left',
         strIndentsRightText:    'Right',
         strParagraphIndents:    'Indents & Spacing',
@@ -1551,15 +1689,17 @@ define([
         strOrphan: 'Orphan control',
         strKeepNext: 'Keep with next',
         strTabs: 'Tab',
-        textSet: 'Specify',
-        textRemove: 'Remove',
-        textRemoveAll: 'Remove All',
+        textSet: 'Set',
+        textRemove: 'Clear',
+        textRemoveAll: 'Clear All',
         textTabLeft: 'Left',
         textTabRight: 'Right',
         textTabCenter: 'Center',
+        textTabDecimal: 'Decimal',
+        textTabBar: 'Bar',
         textAlign: 'Alignment',
-        textTabPosition: 'Tab Position',
-        textDefault: 'Default Tab',
+        textTabPosition: 'Tab stop position',
+        textDefault: 'Default tab stops',
         textTop:            'Top',
         textLeft:           'Left',
         textBottom:         'Bottom',
@@ -1584,6 +1724,9 @@ define([
         textAuto: 'Multiple',
         textAtLeast: 'At least',
         textExact: 'Exactly',
+        textSingle: 'Single',
+        textOneHalf: '1.5 lines',
+        textDouble: 'Double',
         strSomeParagraphSpace: 'Don\'t add interval between paragraphs of the same style',
         strIndentsSpecial: 'Special',
         textNoneSpecial: '(none)',

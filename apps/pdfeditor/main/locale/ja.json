@@ -2554,7 +2554,7 @@
   "PDFE.Views.ParagraphSettingsAdvanced.textDirRtl": "右から左へ",
   "PDFE.Views.ParagraphSettingsAdvanced.textEffects": "効果",
   "PDFE.Views.ParagraphSettingsAdvanced.textExact": "固定値",
-  "PDFE.Views.ParagraphSettingsAdvanced.textFirstLine": "先頭行",
+  "PDFE.Views.ParagraphSettingsAdvanced.textFirstLine": "字下げ",
   "PDFE.Views.ParagraphSettingsAdvanced.textHanging": "ぶら下げ",
   "PDFE.Views.ParagraphSettingsAdvanced.textJustified": "両端揃え",
   "PDFE.Views.ParagraphSettingsAdvanced.textNoneSpecial": "（なし）",

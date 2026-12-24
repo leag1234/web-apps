@@ -118,6 +118,8 @@ define([
             width       : 90,
             allowDecimal: true,
             allowBlank  : false,
+            preserveTypedUnit : false,
+            defaultUnitSize : 0,
             dataHint    : '',
             dataHintDirection: '',
             dataHintOffset: ''
@@ -126,6 +128,7 @@ define([
         disabled    : false,
         value       : '0 px',
         rendered    : false,
+        typedUnit   : '',
 
         template    :
                     '<input type="text" class="form-control" spellcheck="false" role="spinbutton" data-hint="<%= dataHint %>" data-hint-direction="<%= dataHintDirection %>" data-hint-offset="<%= dataHintOffset %>">' +
@@ -246,10 +249,23 @@ define([
             if (this.options.defaultUnit != unit){
                 var oldUnit = this.options.defaultUnit;
                 this.options.defaultUnit = unit;
+                this.typedUnit = unit;
                 this.setMinValue(this._recalcUnits(this.options.minValue, oldUnit));
                 this.setMaxValue(this._recalcUnits(this.options.maxValue, oldUnit));
                 this.setValue(this._recalcUnits(this.getNumberValue(), oldUnit), true);
             }
+        },
+
+        setCustomUnit: function(unit, unitSize, minValue, maxValue) {
+            this.options.defaultUnit = unit;
+            this.options.defaultUnitSize = unitSize;
+            // A length typed with its unit (10 mm, 12 pt) stays a length, as in Word
+            this.options.preserveTypedUnit = true;
+            this.typedUnit = unit;
+            if (minValue !== undefined)
+                this.setMinValue(minValue);
+            if (maxValue !== undefined)
+                this.setMaxValue(maxValue);
         },
 
         setMinValue: function(unit){
@@ -278,8 +294,18 @@ define([
             return this.checkAutoText(this.value) ? -1 : parseFloat(this.value);
         },
 
+        getNumberValueInMM: function() {
+            var value = this.getNumberValue();
+            var unit = this.getUnitValue();
+            if (this.options.defaultUnitSize > 0 && unit === this.options.defaultUnit)
+                return value * this.options.defaultUnitSize;
+
+            var valueMM = this._unitToMM(value, unit);
+            return (valueMM !== null) ? valueMM : Common.Utils.Metric.fnRecalcToMM(value);
+        },
+
         getUnitValue: function(){
-            return this.options.defaultUnit;
+            return this.typedUnit || this.options.defaultUnit;
         },
 
         getValue: function(){
@@ -321,13 +347,26 @@ define([
                     }
                 }
 
+                if (this.options.preserveTypedUnit) {
+                    this.typedUnit = units;
+                }
+
+                var typedNumber = number;
+                var keepTyped = this.options.preserveTypedUnit && this.options.defaultUnit !== units && !showError;
                 if (this.options.defaultUnit !== units && !showError) {
                     number = this._recalcUnits(number, units);
                 }
-                if (number > this.options.maxValue) { number = this.options.maxValue; showError = true; }
-                if (number < this.options.minValue) { number = this.options.minValue; showError = true; }
+                if (number > this.options.maxValue) { number = this.options.maxValue; showError = true; keepTyped = false; }
+                if (number < this.options.minValue) { number = this.options.minValue; showError = true; keepTyped = false; }
 
-                this.value = (number + ' ' + this.options.defaultUnit).trim();
+                // A length typed in another unit keeps its number and unit; the conversion is only used for the limits
+                if (keepTyped)
+                    this.value = (typedNumber + ' ' + units).trim();
+                else {
+                    if (this.options.preserveTypedUnit)
+                        this.typedUnit = this.options.defaultUnit;
+                    this.value = (number + ' ' + this.options.defaultUnit).trim();
+                }
                 this.oldValue = number;
             }
             if (suspendchange !== true && this.lastValue !== this.value)
@@ -502,7 +541,7 @@ define([
                 } else {
                     val = me.options.defaultValue - me.options.step;
                 }
-                me.setValue((this._add(val, me.options.step, (me.options.allowDecimal) ? 3 : 0) + ' ' + this.options.defaultUnit).trim(), suspend);
+                me.setValue((this._add(val, me.options.step, (me.options.allowDecimal) ? 3 : 0) + ' ' + this.getUnitValue()).trim(), suspend);
             }
         },
 
@@ -528,7 +567,7 @@ define([
                 } else {
                     val = me.options.defaultValue;
                 }
-                me.setValue((this._add(val, -me.options.step, (me.options.allowDecimal) ? 3 : 0) + ' ' + this.options.defaultUnit).trim(), suspend);
+                me.setValue((this._add(val, -me.options.step, (me.options.allowDecimal) ? 3 : 0) + ' ' + this.getUnitValue()).trim(), suspend);
             }
         },
 
@@ -544,6 +583,12 @@ define([
         },
 
         _recalcUnits: function(value, fromUnit){
+            if (this.options.defaultUnitSize > 0 && fromUnit !== this.options.defaultUnit) {
+                var customMM = this._unitToMM(value, fromUnit);
+                if (customMM !== null)
+                    return customMM / this.options.defaultUnitSize;
+            }
+
             if ( fromUnit.match(/(s|ms|сек|мс)$/i) && this.options.defaultUnit.match(/(s|ms|сек|мс)$/i) ) {
                 var v_out = value;
                 // to sec
@@ -581,6 +626,20 @@ define([
                 v_out = parseFloat((v_out * 6.0 / 25.4).toFixed(6));
 
             return v_out;
+        },
+
+        _unitToMM: function(value, unit) {
+            if (unit == 'cm' || unit == 'см' || unit == Common.Utils.Metric.txtCm)
+                return value * 10;
+            if (unit == 'pt' || unit == 'пт' || unit == Common.Utils.Metric.txtPt)
+                return value * 25.4 / 72;
+            if (unit == '"')
+                return value * 25.4;
+            if (unit == 'pc')
+                return value * 25.4 / 6;
+            if (unit == 'mm' || unit == 'мм')
+                return value;
+            return null;
         },
 
         focus: function() {

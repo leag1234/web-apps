@@ -800,3 +800,60 @@ svg.menu-item-icon {
     fill: var(--icon-success, #78b588);
     stroke: transparent;
 }
+.editing-error-modal {
+    .box {
+        padding: 18px 20px 0;
+    }
+
+    .message {
+        .font-size-normal();
+        color: @text-normal-ie;
+        color: @text-normal;
+        margin: 0 0 8px;
+    }
+
+    .message.secondary {
+        color: @text-secondary-ie;
+        color: @text-secondary;
+    }
+
+    .details-toggle {
+        .font-size-normal();
+        background: none;
+        border: none;
+        color: @text-link-ie;
+        color: @text-link;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .details {
+        display: none;
+        margin-top: 12px;
+    }
+
+    .details-text {
+        .font-size-normal();
+        box-sizing: border-box;
+        width: 100%;
+        height: 140px;
+        resize: none;
+        color: @text-normal-ie;
+        color: @text-normal;
+        background-color: @background-normal-ie;
+        background-color: @background-normal;
+        border: @scaled-one-px-value-ie solid @border-regular-control-ie;
+        border: @scaled-one-px-value solid @border-regular-control;
+    }
+
+    .details-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .details-actions .dlg-btn {
+        width: auto;
+        min-width: 112px;
+    }
+}
