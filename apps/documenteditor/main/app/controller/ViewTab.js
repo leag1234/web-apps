@@ -308,6 +308,8 @@ define([
                 Common.localStorage.setBool("de-zoom-multipage", pressed);
                 this.view.fireEvent('pages:multiplechanged', [pressed]);
             }
+            // Like Word: after a zoom choice the keyboard goes back to the document (#210).
+            Common.NotificationCenter.trigger('edit:complete', this.view);
         },
 
         onPagelessMode: function (pressed) {
@@ -393,7 +395,16 @@ define([
         },
 
         onZoomTo100: function () {
-            this.api && this.api.zoom(100);
+            if (!this.api) return;
+            // 100% shows one page, like Word: leave Multiple Pages, so that its next click turns it on again (#209).
+            if (this.view.btnMultiplePages.pressed) {
+                this.api.zoomCustomMode();
+                this.api.SetMultipageViewMode(false);
+                Common.localStorage.setBool("de-zoom-multipage", false);
+                this.view.btnMultiplePages.toggle(false, true);
+            }
+            this.api.zoom(100);
+            Common.NotificationCenter.trigger('edit:complete', this.view);
         },
 
         onChangeRulers: function (btn, checked) {

@@ -743,13 +743,17 @@ define([
                 return n;
             };
             var changed = function () { host && host.onSettingsChanged && host.onSettingsChanged(); };
+            var saveError = function (e) {
+                var m = String((e && e.message) || e);
+                return m.indexOf('Encrypted AI key storage unavailable') !== -1 ? t('keyStorageUnavailable') : t('saveFailed');
+            };
             // Save the form; resolves true when saved, false (message shown) otherwise.
             var saveForm = function (n) {
                 return Promise.resolve(!n.endpoint ? ElixirAI.Settings.clear() : ElixirAI.Settings.save(n)).then(function (saved) {
                     if (saved === false) { msg(t('notConfigured'), true); return false; }
                     changed();
                     return true;
-                }, function () { msg(t('invalidUrl'), true); return false; });
+                }, function (e) { msg(saveError(e), true); return false; });
             };
             $('[data-act=save]').addEventListener('click', function () {
                 var n = read();

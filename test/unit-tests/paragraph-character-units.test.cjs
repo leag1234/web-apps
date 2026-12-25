@@ -52,3 +52,13 @@ test('unit sizes convert to and from millimetres', () => {
 	assert.equal(units.fromMM(7, 3.5), 2);
 	assert.equal(units.toMM(2, 3.5), 7);
 });
+
+test('tab stops use the paragraph character width without rounding drift', () => {
+	const units = loadHelper();
+	const charUnitSize = 10.5 * 25.4 / 72;
+	const defaultTabMM = 840 * 25.4 / 1440;
+	const chars = units.fromMM(defaultTabMM, charUnitSize);
+
+	assert.equal(units.format(chars, '字'), '4 字');
+	assert.ok(Math.abs(units.toMM(chars, charUnitSize) - defaultTabMM) < 1e-12);
+});

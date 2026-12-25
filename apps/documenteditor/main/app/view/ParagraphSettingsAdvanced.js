@@ -592,6 +592,7 @@ define([
                 step: .1,
                 width: 108,
                 defaultUnit : "cm",
+                preserveTypedUnit : true,
                 value: '1.25 cm',
                 maxValue: 55.87,
                 minValue: 0
@@ -603,13 +604,14 @@ define([
                 step: .1,
                 width: 108,
                 defaultUnit : "cm",
+                preserveTypedUnit : true,
                 value: '1.25 cm',
                 maxValue: 55.87,
                 minValue: 0
             });
             this.numDefaultTab.on('change', _.bind(function(field, newValue, oldValue, eOpts){
                 if (this._changedProps) {
-                    this._changedProps.put_DefaultTab(parseFloat(Common.Utils.Metric.fnRecalcToMM(field.getNumberValue()).toFixed(1)));
+                    this._changedProps.put_DefaultTab(field.getNumberValueInMM());
                 }
             }, this));
             this.spinners.push(this.numDefaultTab);
@@ -850,7 +852,7 @@ define([
                 if (this._changedProps.get_Tabs()===null || this._changedProps.get_Tabs()===undefined)
                     this._changedProps.put_Tabs(new Asc.asc_CParagraphTabs());
                 this.tabList.store.each(function (item, index) {
-                    var tab = new Asc.asc_CParagraphTab(Common.Utils.Metric.fnRecalcToMM(item.get('tabPos')), item.get('tabAlign'), item.get('tabLeader'));
+                    var tab = new Asc.asc_CParagraphTab(item.get('tabPos'), item.get('tabAlign'), item.get('tabLeader'));
                     this._changedProps.get_Tabs().add_Tab(tab);
                 }, this);
             }
@@ -886,7 +888,19 @@ define([
             this._charUnitSize = (props.get_Ind() && props.get_Ind().get_CharUnit()) || 0;
             this._lineUnitSize = (props.get_Spacing() && props.get_Spacing().get_LineUnit()) || 0;
 
-            if (!this._useCharacterUnits || !this._charUnitSize || !this._lineUnitSize)
+            if (!this._useCharacterUnits || !this._charUnitSize)
+                return;
+
+            var maxTabChars = 558.7 / this._charUnitSize;
+            this.numTab.setCustomUnit(this.textCharacterUnit, this._charUnitSize, 0, maxTabChars);
+            this.numDefaultTab.setCustomUnit(this.textCharacterUnit, this._charUnitSize, 0, maxTabChars);
+            this.numTab.setStep(1);
+            this.numDefaultTab.setStep(1);
+            // The tab position field starts at the default tab stop, in 字 (its initial "1.25 cm" is not a character value).
+            var defaultTab = props.get_DefaultTab();
+            this.numTab.setValue((defaultTab !== null && defaultTab !== undefined) ? parseFloat(ParagraphCharacterUnits.fromMM(defaultTab, this._charUnitSize).toFixed(2)) : '', true);
+
+            if (!this._lineUnitSize)
                 return;
 
             this.numIndentsLeft.setCustomUnit(this.textCharacterUnit, this._charUnitSize, -1000, 1000);
@@ -990,6 +1004,21 @@ define([
                 ind.put_FirstLineChars(undefined);
                 ind.put_HangingChars(undefined);
             }
+        },
+
+        _getTabDisplayValue: function(pos) {
+            if (!this._useCharacterUnits || !this._charUnitSize)
+                return Common.Utils.Metric.fnRecalcFromMM(parseFloat(pos.toFixed(1)));
+
+            return ParagraphCharacterUnits.fromMM(pos, this._charUnitSize);
+        },
+
+        _getTabListDisplayValue: function(pos) {
+            if (!this._useCharacterUnits || !this._charUnitSize)
+                return parseFloat(Common.Utils.Metric.fnRecalcFromMM(parseFloat(pos.toFixed(1))).toFixed(3)) + ' ' + Common.Utils.Metric.getCurrentMetricName();
+
+            // Two decimals, like the spinners: 1.25 字 must not be listed as 1.3 字.
+            return parseFloat(ParagraphCharacterUnits.fromMM(pos, this._charUnitSize).toFixed(2)) + ' ' + this.textCharacterUnit;
         },
 
         _setDefaults: function(props) {
@@ -1098,7 +1127,7 @@ define([
                 this.numPosition.setValue((props.get_Position() !== null && props.get_Position() !== undefined) ? Common.Utils.Metric.fnRecalcFromMM(props.get_Position()) : '', true);
 
                 // Tabs
-                this.numDefaultTab.setValue((props.get_DefaultTab() !== null && props.get_DefaultTab() !== undefined) ? Common.Utils.Metric.fnRecalcFromMM(parseFloat(props.get_DefaultTab().toFixed(1))) : '', true);
+                this.numDefaultTab.setValue((props.get_DefaultTab() !== null && props.get_DefaultTab() !== undefined) ? this._getTabDisplayValue(parseFloat(props.get_DefaultTab())) : '', true);
 
                 var store = this.tabList.store;
                 var tabs = props.get_Tabs();
@@ -1107,11 +1136,11 @@ define([
                     var count = tabs.get_Count();
                     for (var i=0; i<count; i++) {
                         var tab = tabs.get_Tab(i);
-                        var pos = Common.Utils.Metric.fnRecalcFromMM(parseFloat(tab.get_Pos().toFixed(1)));
+                        var pos = parseFloat(tab.get_Pos());
                         var rec = new Common.UI.DataViewModel();
                         rec.set({
                             tabPos: pos,
-                            value: parseFloat(pos.toFixed(3)) + ' ' + Common.Utils.Metric.getCurrentMetricName(),
+                            value: this._getTabListDisplayValue(pos),
                             tabAlign: tab.get_Value(),
                             tabLeader: tab.get_Leader(),
                             displayTabLeader: this._arrKeyTabLeader[tab.get_Leader()],
@@ -1139,7 +1168,7 @@ define([
             if (this.spinners) {
                 for (var i=0; i<this.spinners.length; i++) {
                     var spinner = this.spinners[i];
-                    if (this._useCharacterUnits && (spinner.el.id == 'paragraphadv-spin-indent-left' || spinner.el.id == 'paragraphadv-spin-indent-right' || spinner.el.id == 'paragraphadv-spin-special-by' || spinner.el.id == 'paragraphadv-spin-spacing-before' || spinner.el.id == 'paragraphadv-spin-spacing-after'))
+                    if (this._useCharacterUnits && (spinner.el.id == 'paragraphadv-spin-indent-left' || spinner.el.id == 'paragraphadv-spin-indent-right' || spinner.el.id == 'paragraphadv-spin-special-by' || spinner.el.id == 'paragraphadv-spin-spacing-before' || spinner.el.id == 'paragraphadv-spin-spacing-after' || spinner.el.id == 'paragraphadv-spin-tab' || spinner.el.id == 'paragraphadv-spin-default-tab'))
                         continue;
                     spinner.setDefaultUnit(Common.Utils.Metric.getCurrentMetricName());
                     if (spinner.el.id == 'paragraphadv-spin-spacing' || spinner.el.id == 'paragraphadv-spin-position' || spinner.el.id == 'paragraphadv-spin-spacing-before' || spinner.el.id == 'paragraphadv-spin-spacing-after')
@@ -1488,7 +1517,7 @@ define([
         },
 
         addTab: function(btn, eOpts){
-            var val = this.numTab.getNumberValue(),
+            var val = this.numTab.getNumberValueInMM(),
                 align = this.cmbAlign.getValue(),
                 leader = this.cmbLeader.getValue(),
                 displayAlign = this._arrKeyTabAlign[align],
@@ -1508,7 +1537,7 @@ define([
                 rec = new Common.UI.DataViewModel();
                 rec.set({
                     tabPos: val,
-                    value: val + ' ' + Common.Utils.Metric.getCurrentMetricName(),
+                    value: this._getTabListDisplayValue(val),
                     tabAlign: align,
                     tabLeader: leader,
                     displayTabLeader: displayLeader,
@@ -1553,7 +1582,7 @@ define([
             } else {
                 rawData = record;
             }
-            this.numTab.setValue(rawData.tabPos);
+            this.numTab.setValue(this._getTabDisplayValue(rawData.tabPos));
             this.cmbAlign.setValue(rawData.tabAlign);
             this.cmbLeader.setValue(rawData.tabLeader);
         },
